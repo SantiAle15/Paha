@@ -1,0 +1,45 @@
+# Archivo·Sag0 — archivo personal de reseñas
+
+App web en Next.js 16 (App Router, TypeScript) + Motion. Reseñas de películas, series, libros, juegos, manga y música.
+Habla con el usuario en español llano. El diseño base es `Paha.html` (en la raíz).
+
+## Documentos
+- `docs/aparatos.md`: la especificación completa de los seis "aparatos" (léela antes de tocar uno).
+- Este archivo: estado actual y cómo está organizado el código.
+
+## Cómo correrlo
+- `npm run dev` → http://localhost:3000
+- `/?seccion=vinyl|movie|serie|book|manga|game|all` abre directo en un estante.
+- La computadora tiene poca RAM (~8 GB, a veces < 1 GB libre). No dejes servidores corriendo de más.
+
+## Código
+- `app/page.tsx`: carga `data/resenas.json` (datos de ejemplo; todavía sin base de datos ni APIs, salvo iTunes para el tocadiscos).
+- `components/Estante.tsx`: página principal (paneles izquierdo/derecho, estante de lomos abajo, teclado ↑↓, formulario Agregar). `CON_APARATO` dice qué secciones ya tienen aparato.
+- `components/aparatos/`: un componente por aparato. Todos reciben `PropsAparato` (`tipos.ts`): `items`, `index`, `onChange`, `onOpen`, `onSeccion`, `activo`.
+- `lib/useCarrusel.ts`: lógica común de giro (spring + imán, flecha mantenida acelera, scroll-snap táctil, deslizar vertical cambia de sección, clics de sonido).
+- `lib/items.ts` (preparar reseñas, ordenar estantes, colores), `lib/catalogo.ts` (tipos, consolas, estados), `lib/sonido.ts`, `lib/preview.ts` (iTunes).
+- Cada aparato es una escena de 600×480 que se escala al ancho disponible.
+
+## Estado (29 nov 2026)
+Hechos y probados en Chrome (escritorio y cel emulado):
+1. Tocadiscos (Música)
+2. Proyector (Películas)
+3. Tele con perilla (Series)
+4. Fichero de biblioteca (Libros)
+5. Exhibidor de cómics (Manga). En el cel (< 520 px) recorta los lados vacíos y deja ver la fila de abajo completa.
+6. Vitrina giratoria (Juegos). Cajas en 3D con grosor (`Caja3D`) que hacen morph con springs al cambiar la consola en el panel; teléfono con ícono; disco, cartucho (3DS más chico) o teléfono que se desbloquea al hacer clic. Consolas `n3ds` y `tel` en `lib/catalogo.ts` (con `led` y `medio`).
+
+Los seis aparatos están hechos. Siguiente paso sugerido: revisar todo en un cel real.
+
+### APIs (29 nov 2026)
+- `lib/busqueda/fuentes.ts` (solo servidor): Música = Deezer (iTunes no tiene varios álbumes; iTunes queda solo para el preview), Libros = Open Library, Manga = MangaDex + AniList (AniList cubre lo que MangaDex quitó, como Berserk), Películas/Series = TMDB (`TMDB_TOKEN`), Juegos = IGDB (`IGDB_CLIENT_ID`/`IGDB_CLIENT_SECRET`). Las claves van en `.env.local`.
+- Rutas: `/api/buscar?tipo=&q=`, `/api/detalle?fuente=&id=` (año de Deezer; director, plataformas en México y temporadas de TMDB), `/api/portada?url=` (proxy de imágenes con lista de servidores permitidos: así el canvas puede sacar el color).
+- `FormularioAgregar`: busca mientras escribes, al elegir llena portada/autor/año/consola y saca el color de la portada; si no aparece, "SUBIR MI FOTO" (se reduce a 900 px).
+- `components/aparatos/Arte.tsx`: la portada real en todos los aparatos; sin portada se queda el bloque de color.
+- Decidido con el usuario: el progreso se lleva a mano (no se conecta a Goodreads/MangaDex/etc.). País: México. Base de datos: **Supabase** (para editar desde cualquier lado, publicada en Vercel desde GitHub). Falta conectarla: hoy lo agregado se pierde al recargar.
+- `data/resenas.respaldo.json`: copia de los datos antes de llenar portadas automáticamente.
+
+Pendientes menores: los marcadores de año del estante se enciman cuando los lomos son delgados; la guía de la tele aproxima los episodios (sin API todavía).
+
+## Cómo probar
+Se ha probado con `puppeteer-core` usando el Chrome instalado (`C:/Program Files/Google/Chrome/Application/chrome.exe`), instalado en una carpeta temporal, no en el proyecto. Las capturas recortadas (`clip`) en headless a veces cierran la pestaña; usar capturas completas.

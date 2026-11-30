@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Estante de reseñas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&amp;family=Space+Mono:wght@400;700&amp;family=Inter:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1E1A16}
+a{color:#F3EADB}a:hover{color:#FFFFFF}
+@keyframes spin{to{transform:rotate(360deg)}}
+input,select,textarea{box-sizing:border-box;width:100%;background:#1E1A16;color:#F3EADB;border:1px solid #5A5046;border-radius:8px;padding:10px 12px;font-family:Inter,sans-serif;font-size:14px}
+label{display:flex;flex-direction:column;gap:6px;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:1px;color:#CFC3B0}
+</style>
+</helmet>
+<div tabIndex="0" ref="{{setRoot}}" onKeyDown="{{onKey}}" aria-label="Archivo de reseñas. Flechas arriba y abajo cambian de estante; izquierda y derecha recorren." style="position: relative; overflow: hidden; outline: none; min-height: 100vh; background: #1E1A16; color: #F3EADB; font-family: 'Space Mono', monospace; display: flex; flex-direction: column; box-sizing: border-box">
+<div style="{{blobA}}"></div>
+<div style="{{blobB}}"></div>
+<div style="{{blobC}}"></div>
+<div style="position: absolute; inset: 0; background: rgba(12,10,8,0.28); pointer-events: none"></div>
+
+<header style="position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 28px">
+<span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 1px">ARCHIVO·SAG0</span>
+<nav aria-label="Estantes" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="7">
+<button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+</nav>
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="font-size: 12px; letter-spacing: 1px">{{count}} RESEÑAS</span>
+<button onClick="{{openAdd}}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: none; background: #F3EADB; color: #2A2520; font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700; cursor: pointer">
+<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 V11 M1 6 H11" stroke="#2A2520" stroke-width="2" stroke-linecap="round"></path></svg>
+AGREGAR
+</button>
+</div>
+</header>
+
+<main style="position: relative; flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 36px; padding: 12px 28px 28px">
+
+<section aria-label="Mi reseña" style="flex: 0 1 320px; background: rgba(18,14,11,0.62); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 11px; letter-spacing: 1px; color: #CFC3B0">{{s.meta}}</span>
+<h1 style="margin: 0; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 40px; line-height: 1; text-transform: uppercase">{{s.title}}</h1>
+<div style="display: flex; align-items: baseline; gap: 12px">
+<span style="font-size: 11px; letter-spacing: 1px; color: #CFC3B0">CALIFICACIÓN</span>
+<span aria-label="{{s.starsLabel}}" style="color: #F2B84B; font-size: 20px; letter-spacing: 3px">{{s.stars}}</span>
+</div>
+<span style="font-size: 11px; letter-spacing: 1px; color: #CFC3B0; margin-top: 4px">MI OPINIÓN</span>
+<p style="margin: 0; font-family: Inter, sans-serif; font-size: 14px; line-height: 1.6">{{s.textShown}}</p>
+</section>
+
+<div style="flex: 0 1 400px; height: 370px; display: flex; align-items: center; justify-content: center; perspective: 1200px">
+<div style="{{s.stage}}">
+<sc-if value="{{s.isVinyl}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 110px; top: 10px; width: 270px; height: 270px; border-radius: 50%; background: repeating-radial-gradient(circle, #151515 0 2px, #262626 2px 4px); display: flex; align-items: center; justify-content: center; animation: spin 3.5s linear infinite; box-shadow: 0 20px 40px rgba(0,0,0,0.5)">
+<div style="{{s.discLabel}}"></div>
+</div>
+</sc-if>
+<div style="{{s.object}}">
+<sc-if value="{{s.band}}" hint-placeholder-val="{{ false }}"><span style="{{s.bandStyle}}">{{s.bandText}}</span></sc-if>
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 18px">
+<span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 30px; line-height: 1; text-transform: uppercase">{{s.title}}</span>
+<span style="font-size: 11px; opacity: 0.85">{{s.by}}</span>
+</div>
+</div>
+</div>
+</div>
+
+<section aria-label="Estado y nota" style="flex: 0 1 300px; background: rgba(18,14,11,0.62); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: 78px minmax(0, 1fr); row-gap: 12px; column-gap: 12px; align-items: center; font-size: 11px; letter-spacing: 1px">
+<span style="color: #CFC3B0">ESTADO</span>
+<span style="{{s.estadoChip}}">{{s.estado}}</span>
+<sc-if value="{{s.isGame}}" hint-placeholder-val="{{ false }}">
+<span style="color: #CFC3B0">CONSOLA</span>
+<select aria-label="Consola" value="{{s.consoleId}}" onChange="{{s.setConsole}}" style="padding: 6px 8px; font-size: 13px">
+<sc-for list="{{consoleOpts}}" as="co" hint-placeholder-count="6"><option value="{{co.id}}">{{co.name}}</option></sc-for>
+</select>
+</sc-if>
+<span style="color: #CFC3B0">CAP.</span>
+<span style="{{s.capStyle}}">{{s.capShown}}</span>
+<span style="color: #CFC3B0">DÓNDE</span>
+<span style="{{s.dondeStyle}}">{{s.dondeShown}}</span>
+<span style="color: #CFC3B0">FECHA</span>
+<span style="{{s.fechaStyle}}">{{s.fechaShown}}</span>
+</div>
+<div style="height: 8px; border-radius: 4px; background: rgba(255,255,255,0.15); overflow: hidden"><div style="{{s.bar}}"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 11px; color: #CFC3B0"><span>PROGRESO</span><span>{{s.pct}}</span></div>
+<div style="height: 1px; background: rgba(255,255,255,0.12); margin: 2px 0"></div>
+<span style="font-size: 11px; letter-spacing: 1px; color: #CFC3B0">NOTA</span>
+<p style="margin: 0; font-family: Inter, sans-serif; font-size: 14px; line-height: 1.55">{{s.noteShown}}</p>
+<div style="height: 1px; background: rgba(255,255,255,0.12); margin: 2px 0"></div>
+<span style="font-size: 11px; letter-spacing: 1px; color: #CFC3B0">TAMBIÉN DISPONIBLE EN</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{s.opts}}" as="o" hint-placeholder-count="3">
+<button style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #F3EADB; font-family: 'Space Mono', monospace; font-size: 11px; cursor: pointer">
+<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2 H10 V8 M10 2 L3 9" fill="none" stroke="#F3EADB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+{{o.name}}
+</button>
+</sc-for>
+</div>
+</section>
+</main>
+
+<div style="position: relative; background: #2A2520; box-shadow: 0 -20px 40px rgba(0,0,0,0.3)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 28px 0">
+<div style="display: flex; align-items: baseline; gap: 14px">
+<span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 1px">{{shelfName}}</span>
+<span style="font-size: 12px; color: #A99A86">{{shelfPos}}</span>
+</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="font-size: 11px; letter-spacing: 1px; color: #A99A86">↑ ↓ ESTANTE · ← → RECORRER</span>
+<button onClick="{{up}}" aria-label="Estante anterior" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #5A5046; background: #35302A; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10 L8 5 L13 10" fill="none" stroke="#F3EADB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+<button onClick="{{down}}" aria-label="Estante siguiente" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #5A5046; background: #35302A; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6 L8 11 L13 6" fill="none" stroke="#F3EADB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</div>
+</div>
+
+<div style="height: 250px; overflow: hidden">
+<div style="{{track}}">
+<sc-for list="{{shelves}}" as="sh" hint-placeholder-count="7">
+<section aria-label="{{sh.label}}" style="height: 250px; display: flex; flex-direction: column; box-sizing: border-box">
+<div style="flex: 1; overflow-x: auto; overflow-y: hidden">
+<div style="display: flex; align-items: flex-end; gap: 4px; padding: 52px 28px 0; height: 100%; width: max-content; box-sizing: border-box">
+<sc-for list="{{sh.items}}" as="it" hint-placeholder-count="5">
+<button onClick="{{it.pick}}" onMouseEnter="{{it.enter}}" onMouseLeave="{{it.leave}}" aria-label="{{it.aria}}" style="{{it.spine}}">
+<sc-if value="{{it.yearMark}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; top: -40px; background: #F3EADB; color: #2A2520; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; writing-mode: horizontal-tb">{{it.yr}}</span></sc-if>
+<sc-if value="{{it.band}}" hint-placeholder-val="{{ false }}"><span style="{{it.bandStyle}}">{{it.bandText}}</span></sc-if>
+<span style="{{it.text}}">{{it.title}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="height: 14px; flex: none; background: #6B4A2E; border-top: 3px solid #8A6440"></div>
+</section>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 28px 14px; font-size: 11px; letter-spacing: 1px; color: #A99A86">
+<span>CLIC EN UN LOMO PARA SACARLO</span>
+<span>ORDENADO POR AÑO EN QUE LO TERMINÉ O EMPECÉ</span>
+</div>
+</div>
+
+<sc-if value="{{adding}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 100; background: rgba(8,6,4,0.72); overflow-y: auto; display: flex; justify-content: center; align-items: flex-start; padding: 40px 20px; box-sizing: border-box">
+<div role="dialog" aria-label="Agregar reseña" style="width: 100%; max-width: 680px; background: #2A2520; border: 1px solid #4A4036; border-radius: 16px; padding: 26px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h2 style="margin: 0; font-family: 'Archivo Narrow', sans-serif; font-size: 30px; letter-spacing: 1px">AGREGAR AL ARCHIVO</h2>
+<button onClick="{{closeAdd}}" aria-label="Cerrar" style="width: 40px; height: 40px; border-radius: 50%; border: 1px solid #5A5046; background: #35302A; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" stroke="#F3EADB" stroke-width="1.8" stroke-linecap="round"></path></svg>
+</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<label>TIPO
+<select value="{{form.tipo}}" onChange="{{fh.tipo}}"><sc-for list="{{typeOpts}}" as="o" hint-placeholder-count="6"><option value="{{o.id}}">{{o.name}}</option></sc-for></select>
+</label>
+<label>ESTADO
+<select value="{{form.estado}}" onChange="{{fh.estado}}"><sc-for list="{{estadoOpts}}" as="o" hint-placeholder-count="5"><option value="{{o.id}}">{{o.id}}</option></sc-for></select>
+</label>
+<label style="grid-column: 1 / -1">TÍTULO
+<input value="{{form.titulo}}" onInput="{{fh.titulo}}" placeholder="Busca o escribe el nombre">
+<span style="font-family: Inter, sans-serif; font-size: 12px; letter-spacing: 0; color: #8F8577">Cuando conectemos las APIs, aquí saldrán resultados con portada, autor y año.</span>
+</label>
+<label>AUTOR / CREADOR
+<input value="{{form.autor}}" onInput="{{fh.autor}}">
+</label>
+<sc-if value="{{formIsGame}}" hint-placeholder-val="{{ false }}">
+<label>CONSOLA
+<select value="{{form.consola}}" onChange="{{fh.consola}}"><sc-for list="{{consoleOpts}}" as="co" hint-placeholder-count="6"><option value="{{co.id}}">{{co.name}}</option></sc-for></select>
+</label>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 11px; letter-spacing: 1px; color: #CFC3B0">CALIFICACIÓN</span>
+<div style="display: flex; gap: 2px">
+<sc-for list="{{starBtns}}" as="sb" hint-placeholder-count="5">
+<button onClick="{{sb.pick}}" aria-label="{{sb.label}}" style="width: 40px; height: 40px; border: none; background: transparent; color: #F2B84B; font-size: 24px; cursor: pointer; padding: 0">{{sb.ch}}</button>
+</sc-for>
+</div>
+</div>
+<label>CAP.
+<input value="{{form.cap}}" onInput="{{fh.cap}}" placeholder="Cap. 12, T2 · E5, tomo 3…">
+</label>
+<label>FECHA
+<input type="date" value="{{form.fecha}}" onInput="{{fh.fecha}}">
+</label>
+<label style="grid-column: 1 / -1">DÓNDE
+<input value="{{form.donde}}" onInput="{{fh.donde}}" placeholder="Físico, Spotify, MangaDex…">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{dondeSug}}" as="d" hint-placeholder-count="4">
+<button onClick="{{d.pick}}" style="height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid #5A5046; background: #35302A; color: #F3EADB; font-family: 'Space Mono', monospace; font-size: 11px; cursor: pointer">{{d.name}}</button>
+</sc-for>
+</div>
+</label>
+<label style="grid-column: 1 / -1">MI OPINIÓN
+<textarea rows="3" value="{{form.opinion}}" onInput="{{fh.opinion}}"></textarea>
+</label>
+<label style="grid-column: 1 / -1">NOTA
+<textarea rows="2" value="{{form.nota}}" onInput="{{fh.nota}}" placeholder="Dónde me quedé, qué sigue…"></textarea>
+</label>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 10px">
+<button onClick="{{closeAdd}}" style="height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #5A5046; background: transparent; color: #F3EADB; font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700; cursor: pointer">CANCELAR</button>
+<button onClick="{{save}}" style="{{saveStyle}}">GUARDAR EN EL ESTANTE</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.blankForm = { tipo: 'manga', estado: 'En progreso', titulo: '', autor: '', consola: 'ps5', r: 0, cap: '', fecha: '', donde: '', opinion: '', nota: '' };
+    this.state = { shelf: 5, sel: 'manga5', last: {}, phase: 1, hover: null, consoles: {}, added: [], adding: false, form: { ...this.blankForm } };
+  }
+  componentDidMount() { if (this.root) this.root.focus({ preventScroll: true }); }
+  componentWillUnmount() { clearTimeout(this.tm); }
+  renderVals() {
+    const K = {
+      movie: { kind: 'Película', label: 'PELÍCULAS', w: 18, h: 150, band: 'BLU-RAY', bb: '#1F5FBF', bi: '#FFFFFF', ow: 240, oh: 310 },
+      serie: { kind: 'Serie', label: 'SERIES', w: 30, h: 156, band: 'SERIE', bb: '#151515', bi: '#FFFFFF', ow: 250, oh: 310 },
+      book: { kind: 'Libro', label: 'LIBROS', w: 30, h: 170, ow: 225, oh: 320 },
+      game: { kind: 'Juego', label: 'JUEGOS' },
+      manga: { kind: 'Manga', label: 'MANGA', w: 20, h: 136, band: 'VOL', bb: '#FFFFFF', bi: '#1A1410', ow: 205, oh: 295 },
+      vinyl: { kind: 'Álbum', label: 'MÚSICA', w: 10, h: 176, ow: 280, oh: 280 }
+    };
+    // Cajas por consola: tamaño del lomo (w x h), color del plástico, franja superior y tamaño de la caja al centro
+    const C = {
+      ps2: { name: 'PlayStation 2', w: 15, h: 167, plastic: '#151515', band: 'PS2', bb: '#151515', bi: '#FFFFFF', ow: 240, oh: 335 },
+      ps3: { name: 'PlayStation 3', w: 14, h: 150, plastic: '#1E1E1E', band: 'PS3', bb: '#3A3A3A', bi: '#EDEDED', ow: 240, oh: 305 },
+      ps4: { name: 'PlayStation 4', w: 14, h: 150, plastic: '#1E56B4', band: 'PS4', bb: '#1E56B4', bi: '#FFFFFF', ow: 240, oh: 305 },
+      ps5: { name: 'PlayStation 5', w: 14, h: 150, plastic: '#2C64C6', band: 'PS5', bb: '#FFFFFF', bi: '#111111', ow: 240, oh: 305 },
+      xbox: { name: 'Xbox', w: 15, h: 167, plastic: '#151515', band: 'XBOX', bb: '#3E8E1F', bi: '#FFFFFF', ow: 240, oh: 335 },
+      x360: { name: 'Xbox 360', w: 15, h: 167, plastic: '#3A9A2B', band: 'XBOX 360', bb: '#E9EEE6', bi: '#2E7D1E', ow: 240, oh: 335 },
+      xone: { name: 'Xbox One', w: 14, h: 150, plastic: '#2F8F2A', band: 'XBOX ONE', bb: '#43A83A', bi: '#FFFFFF', ow: 240, oh: 305 },
+      xsx: { name: 'Xbox Series X|S', w: 14, h: 150, plastic: '#2F8F2A', band: 'SERIES X|S', bb: '#111111', bi: '#FFFFFF', ow: 240, oh: 305 },
+      gc: { name: 'GameCube', w: 15, h: 162, plastic: '#1A1A1A', band: 'GAMECUBE', bb: '#4B4B5A', bi: '#FFFFFF', ow: 235, oh: 325 },
+      wii: { name: 'Wii', w: 15, h: 167, plastic: '#F2F2F2', band: 'Wii', bb: '#FFFFFF', bi: '#8A8A8A', ow: 240, oh: 335 },
+      wiiu: { name: 'Wii U', w: 15, h: 167, plastic: '#1F7FC9', band: 'Wii U', bb: '#1F7FC9', bi: '#FFFFFF', ow: 240, oh: 335 },
+      sw: { name: 'Nintendo Switch', w: 11, h: 150, plastic: '#D7221F', band: 'SWITCH', bb: '#D7221F', bi: '#FFFFFF', ow: 190, oh: 300 },
+      sw2: { name: 'Nintendo Switch 2', w: 11, h: 150, plastic: '#C81E1B', band: 'SWITCH 2', bb: '#C81E1B', bi: '#FFFFFF', ow: 190, oh: 300 },
+      pc: { name: 'PC', w: 12, h: 150, plastic: '#2B2B2B', band: 'PC', bb: '#2B2B2B', bi: '#CFCFCF', ow: 230, oh: 305 }
+    };
+    const order = ['all', 'movie', 'serie', 'book', 'game', 'manga', 'vinyl'];
+    // [título, autor, año, estrellas, color, tinta, estado, opinión, año en el archivo, progreso, nota, cap., dónde, fecha, también en, consola o ancho, alto]
+    const raw = {
+      movie: [
+        ['Spider-Man: Across the Spider-Verse', 'Joaquim Dos Santos y otros', 2023, 5, '#E2463A', '#FFFFFF', 'Terminado', 'La animación cambia de estilo con cada universo y nunca se siente revuelta.', 2023, 1, 'Verla otra vez si la reestrenan en cine.', '', 'Cine', '2 jun 2023', ['JustWatch']],
+        ['Coco', 'Lee Unkrich', 2017, 5, '#F2A541', '#1A1410', 'Terminado', 'La escena final con la abuelita me hizo llorar, como a todos.', 2021, 1, 'Verla con la familia en Día de Muertos.', '', 'Disney+', '1 nov 2021', ['Disney+', 'JustWatch']],
+        ['Interstellar', 'Christopher Nolan', 2014, 4, '#2E3A59', '#FFFFFF', 'Terminado', 'El planeta de agua me dejó con ansiedad. La música hace la mitad del trabajo.', 2022, 1, 'Buscar una explicación del final.', '', 'Blu-ray físico', '18 ago 2022', ['JustWatch']],
+        ['Pulp Fiction', 'Quentin Tarantino', 1994, 4, '#F4D35E', '#1A1410', 'Terminado', 'Los diálogos son lo mejor; el orden revuelto de la historia sí funciona.', 2024, 1, 'Volver a verla fijándome en el orden de las escenas.', '', 'Prime Video', '9 feb 2024', ['JustWatch']]],
+      serie: [
+        ['Arcane', 'Fortiche', 2021, 5, '#3BA99C', '#FFFFFF', 'Terminado', 'La animación parece pintura en movimiento. Vi y Jinx cargan todo.', 2024, 1, 'Esperar lo que sigue de ese universo.', 'T2 · E9', 'Netflix', '23 nov 2024', ['Netflix']],
+        ['Breaking Bad', 'Vince Gilligan', 2008, 5, '#5A7D2B', '#FFFFFF', 'Terminado', 'Ver cómo Walter cambia poco a poco es lo que la hace enorme.', 2022, 1, 'Seguir con Better Call Saul.', 'T5 · E16', 'Netflix', '14 may 2022', ['Netflix']],
+        ['Dark', 'Baran bo Odar y Jantje Friese', 2017, 4, '#4A4E69', '#FFFFFF', 'En progreso', 'Necesito una libreta para entender quién es quién.', 2026, 0.4, 'Hacer un árbol de personajes antes de seguir.', 'T2 · E5', 'Netflix', '', ['Netflix']]],
+      book: [
+        ['Cien años de soledad', 'Gabriel García Márquez', 1967, 4, '#D9A441', '#1A1410', 'Terminado', 'Tuve que anotar el árbol genealógico, pero el final valió cada página.', 2025, 1, 'Anotar el árbol genealógico para la relectura.', '', 'Físico', '30 mar 2025', ['Google Play Libros', 'Kindle'], 40, 182],
+        ['El principito', 'Antoine de Saint-Exupéry', 1943, 5, '#7FB7E6', '#1A1410', 'Terminado', 'Corto, pero cada vez que lo leo entiendo algo nuevo.', 2021, 1, 'Releerlo cada año.', '', 'Físico', '4 ene 2021', ['Google Play Libros', 'Kindle'], 22, 160],
+        ['Pedro Páramo', 'Juan Rulfo', 1955, 4, '#8C3B2E', '#FFFFFF', 'Terminado', 'Confuso al principio; al final todo encaja de golpe.', 2025, 1, 'Leerlo otra vez sabiendo el final.', '', 'PDF de la escuela', '11 sep 2025', ['Google Play Libros', 'Kindle'], 26, 170],
+        ['1984', 'George Orwell', 1949, 4, '#C8C2B4', '#1A1410', 'En progreso', 'Da miedo lo actual que se siente.', 2026, 0.35, 'Me quedé en la primera parte.', 'Cap. 9', 'Kindle', '', ['Google Play Libros', 'Físico'], 34, 178]],
+      game: [
+        ['Hollow Knight', 'Team Cherry', 2017, 5, '#4B5D8C', '#FFFFFF', 'En progreso', 'Difícil pero justo. El mapa te hace sentir perdido a propósito.', 2026, 0.55, 'Buscar el mapa de la zona antes de seguir.', 'Ciudad de Lágrimas', 'Físico', '', ['Steam', 'eShop'], 'sw'],
+        ['Celeste', 'Maddy Makes Games', 2018, 5, '#C2547A', '#FFFFFF', 'Terminado', 'Las fresas me costaron más que el juego entero.', 2023, 1, 'Me faltan las fresas del capítulo 7.', 'Cap. 7', 'Steam', '15 jul 2023', ['Steam', 'eShop'], 'pc'],
+        ['Hades', 'Supergiant Games', 2020, 4, '#B33A2B', '#FFFFFF', 'En progreso', 'Cada muerte te da ganas de intentarlo otra vez.', 2025, 0.3, 'Probar otra arma en el siguiente intento.', '14 escapes', 'Físico', '', ['Steam', 'PlayStation Store'], 'ps5'],
+        ['Minecraft', 'Mojang', 2011, 4, '#5E9E4A', '#FFFFFF', 'En pausa', 'Nunca termina, y por eso siempre regreso.', 2021, 0.5, 'Terminar la casa en mi mundo survival.', '', 'Físico', '', ['Sitio oficial'], 'x360']],
+      manga: [
+        ['Chainsaw Man', 'Tatsuki Fujimoto', 2018, 5, '#F28B82', '#1A1410', 'En progreso', 'Caótico en el mejor sentido. Nunca sé qué va a pasar en la siguiente página.', 2026, 0.5, 'Seguir el lunes.', 'Cap. 97', 'MangaDex', '', ['MANGA Plus', 'Físico']],
+        ['Berserk', 'Kentaro Miura', 1989, 4, '#3B3633', '#FFFFFF', 'En pausa', 'El arco de la Edad de Oro es increíble. Lo pausé porque se pone muy pesado.', 2024, 0.35, 'Retomarlo en vacaciones.', 'Tomo 14', 'Físico', '', ['MangaDex']],
+        ['One Piece', 'Eiichiro Oda', 1997, 5, '#F2C14E', '#1A1410', 'En progreso', 'Largo, pero cada arco tiene algo que te engancha.', 2026, 0.55, 'Voy a la mitad de un arco.', 'Cap. 610', 'MANGA Plus', '', ['Físico']],
+        ['Dandadan', 'Yukinobu Tatsu', 2021, 4, '#9B7BD4', '#FFFFFF', 'En progreso', 'Ridículo y emocionante al mismo tiempo.', 2026, 1, 'Al día: sale capítulo nuevo cada semana.', 'Al día', 'MANGA Plus', '', ['MangaDex']],
+        ['Vagabond', 'Takehiko Inoue', 1998, 5, '#D8D2C4', '#1A1410', 'Terminado', 'Cada página parece una pintura hecha con tinta.', 2022, 1, 'Leer Slam Dunk del mismo autor.', 'Tomo 37', 'Físico', '20 dic 2022', ['MangaDex']],
+        ['Girl meets rock!!', '', '', 3, '#F7C600', '#1A1410', 'Abandonado', '', 2026, 0, '', '', '', '', ['MangaDex']]],
+      vinyl: [
+        ['Abbey Road', 'The Beatles', 1969, 5, '#7DD3C0', '#1A1410', 'Terminado', 'El medley del lado B se siente como una sola canción.', 2022, 1, 'Escuchar el lado B con audífonos.', '17 tracks', 'Spotify', '6 abr 2022', ['Apple Music', 'YouTube Music']],
+        ['Un Verano Sin Ti', 'Bad Bunny', 2022, 4, '#F2A3B3', '#1A1410', 'Terminado', 'Ideal para el verano; lo pongo completo sin saltar canciones.', 2023, 1, 'Armar una playlist con mis favoritas.', '23 tracks', 'Spotify', '2 jun 2023', ['Apple Music', 'YouTube Music']],
+        ['Random Access Memories', 'Daft Punk', 2013, 5, '#C9A86A', '#1A1410', 'Terminado', 'Suena caro, en el mejor sentido.', 2024, 1, 'Ponerlo completo en un viaje largo.', '13 tracks', 'CD', '27 ago 2024', ['Spotify', 'Apple Music']],
+        ['Nevermind', 'Nirvana', 1991, 4, '#3F88C5', '#FFFFFF', 'Terminado', 'Ruidoso y pegajoso a la vez.', 2025, 1, 'Escuchar después su versión acústica en vivo.', '12 tracks', 'Vinilo', '10 ene 2025', ['Spotify', 'Apple Music']]]
+    };
+    const st = this.state;
+    const types = order.slice(1);
+    const base = [];
+    types.forEach((t) => raw[t].forEach((a, i) => base.push({
+      id: t + i, t, i, title: a[0], by: a[1], year: a[2], r: a[3], c: a[4], ink: a[5], estado: a[6], text: a[7], yr: a[8], p: a[9], note: a[10], cap: a[11], donde: a[12], fecha: a[13], opts: a[14],
+      console: t === 'game' ? a[15] : null, bw: t === 'game' ? null : a[15], bh: a[16]
+    })));
+    const items = base.concat(st.added).map((x) => {
+      if (x.t === 'game') {
+        const cid = st.consoles[x.id] || x.console || 'ps5';
+        const cs = C[cid];
+        return { ...x, cid, w: cs.w, h: cs.h, band: cs.band, bb: cs.bb, bi: cs.bi, plastic: cs.plastic, ow: cs.ow, oh: cs.oh };
+      }
+      const k = K[x.t];
+      return { ...x, w: x.bw || k.w, h: x.bh || k.h, band: k.band ? (x.t === 'manga' ? 'VOL ' + (x.i + 1) : k.band) : null, bb: k.bb, bi: k.bi, plastic: null, ow: k.ow, oh: k.oh };
+    });
+    const sortYr = (list) => list.slice().sort((x, y) => x.yr - y.yr || x.title.localeCompare(y.title));
+    const byShelf = order.map((t) => sortYr(t === 'all' ? items : items.filter((x) => x.t === t)));
+    const flip = (patch) => {
+      clearTimeout(this.tm);
+      this.setState({ ...patch, phase: 0 });
+      this.tm = setTimeout(() => this.setState({ phase: 1 }), 40);
+    };
+    const pick = (id, sIdx) => {
+      flip({ sel: id, shelf: sIdx, last: { ...this.state.last, [sIdx]: id } });
+      if (this.root) this.root.focus({ preventScroll: true });
+    };
+    const goShelf = (n) => {
+      const sIdx = (n + order.length) % order.length;
+      const list = byShelf[sIdx];
+      const remembered = this.state.last[sIdx];
+      const target = list.find((x) => x.id === remembered) || list[list.length - 1];
+      if (!target) { this.setState({ shelf: sIdx }); return; }
+      flip({ shelf: sIdx, sel: target.id, last: { ...this.state.last, [sIdx]: target.id } });
+    };
+    const step = (dir) => {
+      const list = byShelf[st.shelf];
+      const idx = list.findIndex((x) => x.id === st.sel);
+      const next = idx < 0 ? (dir > 0 ? 0 : list.length - 1) : (idx + dir + list.length) % list.length;
+      pick(list[next].id, st.shelf);
+    };
+    const onKey = (e) => {
+      if (this.state.adding) return;
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const m = { ArrowUp: () => goShelf(st.shelf - 1), ArrowDown: () => goShelf(st.shelf + 1), ArrowLeft: () => step(-1), ArrowRight: () => step(1) }[e.key];
+      if (m) { e.preventDefault(); m(); }
+    };
+    const tabs = order.map((t, n) => ({
+      label: t === 'all' ? 'TODO' : K[t].label,
+      pick: () => goShelf(n),
+      style: 'height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer; font-family: Space Mono, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; ' + (n === st.shelf ? 'background: #F3EADB; color: #2A2520; border: 1px solid #F3EADB;' : 'background: rgba(18,14,11,0.45); color: #F3EADB; border: 1px solid rgba(255,255,255,0.2);')
+    }));
+    const shelves = byShelf.map((list, n) => {
+      let last = null;
+      return {
+        label: n === 0 ? 'TODO' : K[order[n]].label,
+        items: list.map((x) => {
+          const out = st.sel === x.id && st.shelf === n, on = st.hover === x.id + '@' + n;
+          const mark = x.yr !== last; last = x.yr;
+          const fs = Math.max(8, Math.min(12, x.w * 0.42));
+          const side = x.plastic ? ' border-left: 3px solid ' + x.plastic + '; border-right: 3px solid ' + x.plastic + ';' : '';
+          return {
+            ...x, yearMark: mark,
+            band: !!x.band,
+            bandText: x.band,
+            aria: (x.t === 'game' ? 'Juego (' + C[x.cid].name + ')' : K[x.t].kind) + ': ' + x.title,
+            pick: () => pick(x.id, n),
+            enter: () => this.setState({ hover: x.id + '@' + n }),
+            leave: () => this.setState({ hover: null }),
+            spine: 'all: unset; cursor: pointer; flex: none; position: relative; box-sizing: border-box; width: ' + x.w + 'px; height: ' + x.h + 'px; background: ' + x.c + '; color: ' + x.ink + '; border-radius: 2px 2px 0 0; display: flex; flex-direction: column; align-items: center; overflow: visible; box-shadow: inset 2px 0 0 rgba(255,255,255,0.16), inset -2px 0 0 rgba(0,0,0,0.25); transition: transform 0.3s cubic-bezier(0.2,0.8,0.2,1), opacity 0.35s, width 0.35s, height 0.35s; transform: translateY(' + (out ? -30 : on ? -14 : 0) + 'px); opacity: ' + (out ? 0.45 : 1) + ';' + side,
+            bandStyle: 'align-self: stretch; flex: none; background: ' + x.bb + '; color: ' + x.bi + '; font-size: 6px; font-weight: 700; letter-spacing: 0.5px; text-align: center; padding: 4px 0; max-height: 46px; overflow: hidden; writing-mode: vertical-rl; transform: rotate(180deg);',
+            text: (x.w < 14 ? 'display: none;' : '') + 'writing-mode: vertical-rl; transform: rotate(180deg); font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: ' + fs + 'px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: ' + (x.h - (x.band ? 56 : 20)) + 'px; padding: 6px 0;'
+          };
+        })
+      };
+    });
+    const shade = (hex, amt) => {
+      const n = parseInt(hex.slice(1), 16);
+      const f = (v) => Math.max(0, Math.min(255, Math.round(amt > 0 ? v + (255 - v) * amt : v * (1 + amt))));
+      return 'rgb(' + f(n >> 16) + ', ' + f((n >> 8) & 255) + ', ' + f(n & 255) + ')';
+    };
+    const chipColor = { 'Terminado': '#7DD3C0', 'En progreso': '#F2B84B', 'En pausa': '#A7A1FF', 'Abandonado': '#B5ADA3', 'Pendiente': '#8EC5FF' };
+    const cur = items.find((x) => x.id === st.sel) || items[0];
+    const vin = cur.t === 'vinyl';
+    const empty = 'color: #8F8577; font-family: Inter, sans-serif; font-size: 14px; letter-spacing: 0;';
+    const val = 'color: #F3EADB; font-family: Inter, sans-serif; font-size: 14px; letter-spacing: 0;';
+    const blob = 'position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; transition: background 0.8s;';
+    const kindName = cur.t === 'game' ? 'Juego · ' + C[cur.cid].name : K[cur.t].kind;
+    const s = {
+      ...cur,
+      isVinyl: vin,
+      isGame: cur.t === 'game',
+      consoleId: cur.cid,
+      setConsole: (e) => { const v = e.target.value; this.setState({ consoles: { ...this.state.consoles, [cur.id]: v } }); },
+      band: !!cur.band,
+      bandText: cur.band,
+      meta: [kindName, cur.by, cur.year].filter(Boolean).join(' · ').toUpperCase(),
+      stars: '★'.repeat(cur.r) + '☆'.repeat(5 - cur.r),
+      starsLabel: cur.r + ' de 5 estrellas',
+      textShown: cur.text || 'Sin opinión todavía.',
+      estadoChip: 'justify-self: start; display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: ' + (chipColor[cur.estado] || '#B5ADA3') + '; color: #1A1410; font-family: Inter, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0;',
+      capShown: cur.cap || 'Vacío', capStyle: cur.cap ? val : empty,
+      dondeShown: cur.donde || 'Vacío', dondeStyle: cur.donde ? val : empty,
+      fechaShown: cur.fecha || 'Vacío', fechaStyle: cur.fecha ? val : empty,
+      noteShown: cur.note || 'Sin nota.',
+      opts: (cur.opts || []).map((name) => ({ name })),
+      pct: Math.round(cur.p * 100) + '%',
+      bar: 'height: 100%; width: ' + Math.round(cur.p * 100) + '%; background: ' + (chipColor[cur.estado] || '#F2B84B') + '; transition: width 0.6s;',
+      stage: 'position: relative; width: ' + (vin ? 390 : cur.ow) + 'px; height: ' + cur.oh + 'px; transition: transform 0.6s cubic-bezier(0.2,0.8,0.2,1), opacity 0.4s, width 0.4s, height 0.4s; transform: ' + (st.phase ? 'none' : 'translateY(140px) rotateY(-80deg) scale(0.75)') + '; opacity: ' + (st.phase ? 1 : 0) + ';',
+      discLabel: 'width: 34%; height: 34%; border-radius: 50%; background: ' + cur.c + '; box-shadow: inset 0 0 0 6px rgba(0,0,0,0.15);',
+      object: 'position: absolute; left: 0; top: 0; width: ' + cur.ow + 'px; height: ' + cur.oh + 'px; box-sizing: border-box; background: ' + cur.c + '; color: ' + cur.ink + '; display: flex; flex-direction: column; overflow: hidden; transition: width 0.4s, height 0.4s, border-color 0.4s; border-radius: ' + (cur.t === 'book' ? '2px 6px 6px 2px' : vin ? '2px' : cur.cid === 'sw' || cur.cid === 'sw2' ? '10px' : '6px') + '; box-shadow: 0 30px 60px rgba(0,0,0,0.5)' + (cur.t === 'book' ? ', inset 10px 0 0 rgba(0,0,0,0.18), inset -6px 0 0 #EFE6D2' : '') + ';' + (cur.plastic ? ' border: 6px solid ' + cur.plastic + ';' : cur.band ? ' border: 4px solid ' + cur.bb + ';' : ''),
+      bandStyle: 'flex: none; background: ' + cur.bb + '; color: ' + cur.bi + '; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-align: center; padding: 6px 0;'
+    };
+    const f = st.form;
+    const fh = {};
+    ['tipo', 'estado', 'titulo', 'autor', 'consola', 'cap', 'fecha', 'donde', 'opinion', 'nota'].forEach((key) => {
+      fh[key] = (e) => { const v = e.target.value; this.setState({ form: { ...this.state.form, [key]: v } }); };
+    });
+    const sugBy = {
+      movie: ['Cine', 'Netflix', 'Disney+', 'Prime Video', 'Max', 'Físico'],
+      serie: ['Netflix', 'Disney+', 'Prime Video', 'Max', 'Crunchyroll'],
+      book: ['Físico', 'Kindle', 'Google Play Libros', 'PDF'],
+      game: ['Físico', 'Steam', 'PlayStation Store', 'Microsoft Store', 'eShop'],
+      manga: ['Físico', 'MangaDex', 'MANGA Plus', 'Comikey'],
+      vinyl: ['Spotify', 'Apple Music', 'YouTube Music', 'CD', 'Vinilo']
+    };
+    const palette = ['#E2463A', '#F2A541', '#3BA99C', '#7FB7E6', '#9B7BD4', '#F28B82', '#5E9E4A', '#C9A86A', '#3F88C5', '#F2C14E'];
+    const save = () => {
+      const fm = this.state.form;
+      if (!fm.titulo.trim()) return;
+      const n = this.state.added.length;
+      const yr = fm.fecha ? Number(fm.fecha.slice(0, 4)) : 2026;
+      const c = palette[(fm.titulo.length + n) % palette.length];
+      const it = {
+        id: 'new' + n, t: fm.tipo, i: n, title: fm.titulo.trim(), by: fm.autor.trim(), year: '', r: fm.r, c, ink: ['#F2A541', '#7FB7E6', '#F28B82', '#C9A86A', '#F2C14E'].includes(c) ? '#1A1410' : '#FFFFFF',
+        estado: fm.estado, text: fm.opinion.trim(), yr, p: fm.estado === 'Terminado' ? 1 : fm.estado === 'Pendiente' ? 0 : 0.15,
+        note: fm.nota.trim(), cap: fm.cap.trim(), donde: fm.donde.trim(), fecha: fm.fecha, opts: [], console: fm.tipo === 'game' ? fm.consola : null
+      };
+      const sIdx = order.indexOf(fm.tipo);
+      clearTimeout(this.tm);
+      this.setState({ added: [...this.state.added, it], adding: false, form: { ...this.blankForm }, sel: it.id, shelf: sIdx, last: { ...this.state.last, [sIdx]: it.id }, phase: 0 });
+      this.tm = setTimeout(() => this.setState({ phase: 1 }), 40);
+      if (this.root) this.root.focus({ preventScroll: true });
+    };
+    return {
+      tabs, shelves, s, onKey,
+      count: items.length,
+      setRoot: (el) => { this.root = el; },
+      up: () => goShelf(st.shelf - 1),
+      down: () => goShelf(st.shelf + 1),
+      shelfName: st.shelf === 0 ? 'TODO' : K[order[st.shelf]].label,
+      shelfPos: (st.shelf + 1) + ' / ' + order.length,
+      track: 'display: flex; flex-direction: column; transition: transform 0.55s cubic-bezier(0.2,0.8,0.2,1); transform: translateY(' + (-st.shelf * 250) + 'px);',
+      blobA: blob + ' left: -10%; top: -20%; width: 70%; height: 80%; background: ' + cur.c + '; opacity: 0.95;',
+      blobB: blob + ' right: -15%; top: 10%; width: 60%; height: 70%; background: ' + shade(cur.c, 0.35) + '; opacity: 0.8;',
+      blobC: blob + ' left: 25%; bottom: -10%; width: 60%; height: 55%; background: ' + shade(cur.c, -0.55) + '; opacity: 0.9;',
+      consoleOpts: Object.keys(C).map((id) => ({ id, name: C[id].name })),
+      adding: st.adding,
+      openAdd: () => this.setState({ adding: true, form: { ...this.blankForm, tipo: st.shelf === 0 ? 'manga' : order[st.shelf] } }),
+      closeAdd: () => this.setState({ adding: false }),
+      form: f, fh,
+      formIsGame: f.tipo === 'game',
+      typeOpts: types.map((t) => ({ id: t, name: K[t].kind })),
+      estadoOpts: Object.keys(chipColor).map((id) => ({ id })),
+      starBtns: [1, 2, 3, 4, 5].map((n) => ({ ch: n <= f.r ? '★' : '☆', label: n + ' estrellas', pick: () => this.setState({ form: { ...this.state.form, r: n } }) })),
+      dondeSug: (sugBy[f.tipo] || []).map((name) => ({ name, pick: () => this.setState({ form: { ...this.state.form, donde: name } }) })),
+      save,
+      saveStyle: 'height: 44px; padding: 0 20px; border-radius: 999px; border: none; font-family: Space Mono, monospace; font-size: 12px; font-weight: 700; cursor: pointer; ' + (f.titulo.trim() ? 'background: #F2B84B; color: #1A1410;' : 'background: #4A4036; color: #8F8577;')
+    };
+  }
+}
+</script>
+</body>
+</html>

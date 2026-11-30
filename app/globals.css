@@ -1,0 +1,110 @@
+:root {
+  --f-titulo: var(--font-archivo), 'Archivo Narrow', sans-serif;
+  --f-mono: var(--font-mono), 'Space Mono', monospace;
+  --f-texto: var(--font-inter), Inter, sans-serif;
+  --f-maquina: var(--font-maquina), 'Courier Prime', 'Courier New', monospace;
+  --f-mano: var(--font-mano), Caveat, cursive;
+}
+
+body {
+  margin: 0;
+  background: #1E1A16;
+}
+
+a { color: #F3EADB; }
+a:hover { color: #FFFFFF; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+input, select, textarea {
+  box-sizing: border-box;
+  width: 100%;
+  background: #1E1A16;
+  color: #F3EADB;
+  border: 1px solid #5A5046;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--f-texto);
+  font-size: 14px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #CFC3B0;
+}
+
+/* ---------- Layout de la escena: paneles a los lados en la compu, abajo en el cel ---------- */
+.encabezado { padding: 20px 28px; }
+
+.escena {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  padding: 12px 28px 28px;
+}
+
+.escena-centro {
+  flex: 0 1 400px;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.escena-centro.grande {
+  flex: 1 1 420px;
+  max-width: 640px;
+}
+
+@media (max-width: 1255px) {
+  /* Si no caben los tres en una fila, el aparato va arriba a todo lo ancho */
+  .escena-centro.grande { order: -1; flex-basis: 100%; }
+}
+
+@media (max-width: 760px) {
+  .encabezado { padding: 16px; }
+  .escena { padding: 8px 16px 20px; gap: 18px; }
+  .escena-centro { order: -1; flex-basis: 100%; max-width: 100%; }
+  .panel { flex-basis: 100% !important; }
+}
+
+/* Sala de cine: la reseña flota sobre la proyección; en el cel va debajo */
+.sala-resena { position: absolute; right: 4%; top: 7%; width: min(380px, 46%); }
+@media (max-width: 700px) {
+  .sala-resena { position: static; width: auto; }
+}
+
+/* Tele: parpadeo de 60 Hz casi imperceptible y la barra que rueda con la estática */
+@keyframes crt-parpadeo { 0%, 100% { opacity: 1; } 50% { opacity: 0.975; } }
+.crt-parpadeo { animation: crt-parpadeo 0.033s steps(2) infinite; }
+@keyframes crt-barra { from { transform: translateY(-110%); } to { transform: translateY(380%); } }
+.crt-barra { animation: crt-barra 0.45s linear infinite; }
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sin-barra { scrollbar-width: none; }
+.sin-barra::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
