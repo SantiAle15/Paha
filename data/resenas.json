@@ -297,7 +297,7 @@
     "autor": "Team Cherry",
     "anio": 2017,
     "estrellas": 5,
-    "color": "#4B5D8C",
+    "color": "#060E4D",
     "tinta": "#FFFFFF",
     "estado": "En progreso",
     "opinion": "Difícil pero justo. El mapa te hace sentir perdido a propósito.",
@@ -311,7 +311,9 @@
       "Steam",
       "eShop"
     ],
-    "consola": "sw"
+    "consola": "sw",
+    "portada": "https://images.igdb.com/igdb/image/upload/t_cover_big/cobfzp.jpg",
+    "enlace": "https://www.igdb.com/games/hollow-knight"
   },
   {
     "id": "game-celeste",
@@ -320,7 +322,7 @@
     "autor": "Maddy Makes Games",
     "anio": 2018,
     "estrellas": 5,
-    "color": "#C2547A",
+    "color": "#350D2A",
     "tinta": "#FFFFFF",
     "estado": "Terminado",
     "opinion": "Las fresas me costaron más que el juego entero.",
@@ -334,7 +336,9 @@
       "Steam",
       "eShop"
     ],
-    "consola": "pc"
+    "consola": "pc",
+    "portada": "https://images.igdb.com/igdb/image/upload/t_cover_big/cob9dh.jpg",
+    "enlace": "https://www.igdb.com/games/celeste"
   },
   {
     "id": "game-hades",
@@ -343,7 +347,7 @@
     "autor": "Supergiant Games",
     "anio": 2020,
     "estrellas": 4,
-    "color": "#B33A2B",
+    "color": "#6F382B",
     "tinta": "#FFFFFF",
     "estado": "En progreso",
     "opinion": "Cada muerte te da ganas de intentarlo otra vez.",
@@ -357,7 +361,9 @@
       "Steam",
       "PlayStation Store"
     ],
-    "consola": "ps5"
+    "consola": "ps5",
+    "portada": "https://images.igdb.com/igdb/image/upload/t_cover_big/cob9kr.jpg",
+    "enlace": "https://www.igdb.com/games/hades--1"
   },
   {
     "id": "game-minecraft",
@@ -366,8 +372,8 @@
     "autor": "Mojang",
     "anio": 2011,
     "estrellas": 4,
-    "color": "#5E9E4A",
-    "tinta": "#FFFFFF",
+    "color": "#6DD9FD",
+    "tinta": "#1A1410",
     "estado": "En pausa",
     "opinion": "Nunca termina, y por eso siempre regreso.",
     "anioArchivo": 2021,
@@ -379,7 +385,9 @@
     "tambienEn": [
       "Sitio oficial"
     ],
-    "consola": "x360"
+    "consola": "x360",
+    "portada": "https://images.igdb.com/igdb/image/upload/t_cover_big/co8fu7.jpg",
+    "enlace": "https://www.igdb.com/games/minecraft--1"
   },
   {
     "id": "manga-chainsaw-man",

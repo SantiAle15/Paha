@@ -310,6 +310,8 @@ interface JuegoIgdb {
   name: string;
   slug: string;
   first_release_date?: number;
+  total_rating_count?: number;
+  hypes?: number;
   cover?: { image_id: string };
   platforms?: { id: number; abbreviation?: string; name: string }[];
   involved_companies?: { developer: boolean; company: { name: string } }[];
@@ -325,13 +327,18 @@ const PLATAFORMAS: Record<number, ConsolaId> = {
 
 export async function buscarJuegos(q: string): Promise<ResultadoBusqueda[]> {
   const token = await tokenTwitch();
-  const cuerpo = `search "${q.replace(/"/g, '')}"; fields name,slug,first_release_date,cover.image_id,platforms.name,platforms.abbreviation,involved_companies.developer,involved_companies.company.name; limit ${LIMITE};`;
+  const cuerpo = `search "${q.replace(/"/g, '')}"; fields name,slug,first_release_date,total_rating_count,hypes,cover.image_id,platforms.name,platforms.abbreviation,involved_companies.developer,involved_companies.company.name; where version_parent = null; limit 30;`;
   const data = await json<JuegoIgdb[]>('https://api.igdb.com/v4/games', {
     method: 'POST',
     headers: { 'Client-ID': process.env.IGDB_CLIENT_ID!, Authorization: `Bearer ${token}`, 'Content-Type': 'text/plain' },
     body: cuerpo,
   });
-  return data.map((g) => {
+  // IGDB devuelve primero fan games y homónimos viejos: los más conocidos van arriba,
+  // con un empujón si el título coincide exacto
+  const n = normalizar(q);
+  const fama = (g: JuegoIgdb) => Math.log10(1 + (g.total_rating_count ?? 0) + (g.hypes ?? 0)) + (normalizar(g.name) === n ? 1.5 : 0) + (g.cover ? 0.3 : 0);
+  const ordenados = data.map((g, i) => ({ g, p: fama(g) - i * 0.01 })).sort((a, b) => b.p - a.p).slice(0, LIMITE).map(({ g }) => g);
+  return ordenados.map((g) => {
     const consolas = [...new Set((g.platforms ?? []).map((p) => PLATAFORMAS[p.id]).filter((c): c is ConsolaId => Boolean(c)))];
     const dev = g.involved_companies?.find((c) => c.developer)?.company.name ?? g.involved_companies?.[0]?.company.name ?? '';
     return {
