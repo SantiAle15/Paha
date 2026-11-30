@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CONSOLAS, CONSOLAS_LISTA, ESTADOS, SUGERENCIAS_DONDE, TIPOS, TIPOS_LISTA } from '@/lib/catalogo';
 import type { DetalleBusqueda, RespuestaBusqueda, ResultadoBusqueda } from '@/lib/busqueda/tipos';
 import { blobADataUrl, colorDePortada, reducirFoto, srcPortada } from '@/lib/imagen';
-import type { ConsolaId, Estado, Tipo } from '@/lib/tipos';
+import type { ConsolaId, Estado, Resena, Tipo } from '@/lib/tipos';
 
 export interface FormularioDatos {
   tipo: Tipo;
@@ -29,23 +29,36 @@ export interface FormularioDatos {
   /** Color sacado de la portada */
   color: string | null;
   tinta: string | null;
+  /** 0 a 1, se lleva a mano */
+  progreso: number;
+  /** Solo la veo yo */
+  privada: boolean;
 }
 
 interface Props {
   tipoInicial: Tipo;
   onCerrar: () => void;
   onGuardar: (datos: FormularioDatos) => void;
+  /** Si viene, el formulario edita esta reseña en vez de agregar una nueva */
+  inicial?: Resena;
 }
 
 const MONO = 'var(--f-mono)';
 
-export default function FormularioAgregar({ tipoInicial, onCerrar, onGuardar }: Props) {
-  const [f, setF] = useState<FormularioDatos>({
+export default function FormularioAgregar({ tipoInicial, onCerrar, onGuardar, inicial }: Props) {
+  const editando = Boolean(inicial);
+  const [f, setF] = useState<FormularioDatos>(() => (inicial ? {
+    tipo: inicial.tipo, estado: inicial.estado, titulo: inicial.titulo, autor: inicial.autor, consola: inicial.consola ?? 'ps5',
+    estrellas: inicial.estrellas, cap: inicial.cap, fecha: inicial.fecha, donde: inicial.donde, opinion: inicial.opinion, nota: inicial.nota,
+    anio: inicial.anio, portada: inicial.portada ?? null, foto: null, enlace: inicial.enlace ?? '', tambienEn: inicial.tambienEn,
+    temporadas: inicial.temporadas, color: inicial.color, tinta: inicial.tinta, progreso: inicial.progreso, privada: Boolean(inicial.privada),
+  } : {
     tipo: tipoInicial, estado: 'En progreso', titulo: '', autor: '', consola: 'ps5', estrellas: 0,
     cap: '', fecha: '', donde: '', opinion: '', nota: '',
-    anio: null, portada: null, foto: null, enlace: '', tambienEn: [], color: null, tinta: null,
-  });
-  const [elegido, setElegido] = useState<string | null>(null);
+    anio: null, portada: null, foto: null, enlace: '', tambienEn: [], color: null, tinta: null, progreso: 0, privada: false,
+  }));
+  // Al editar no se busca hasta que cambie el título
+  const [elegido, setElegido] = useState<string | null>(inicial ? 'editando' : null);
   const archivoRef = useRef<HTMLInputElement>(null);
 
   /** Eligió un resultado de la API: llena todo lo que se pueda */
@@ -109,14 +122,14 @@ export default function FormularioAgregar({ tipoInicial, onCerrar, onGuardar }: 
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Agregar reseña"
+        aria-label={editando ? 'Editar reseña' : 'Agregar reseña'}
         style={{
           width: '100%', maxWidth: 680, background: '#2A2520', border: '1px solid #4A4036', borderRadius: 16, padding: 26,
           boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 18,
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <h2 style={{ margin: 0, fontFamily: 'var(--f-titulo)', fontSize: 30, letterSpacing: 1 }}>AGREGAR AL ARCHIVO</h2>
+          <h2 style={{ margin: 0, fontFamily: 'var(--f-titulo)', fontSize: 30, letterSpacing: 1 }}>{editando ? 'EDITAR RESEÑA' : 'AGREGAR AL ARCHIVO'}</h2>
           <button
             onClick={onCerrar}
             aria-label="Cerrar"
@@ -136,7 +149,13 @@ export default function FormularioAgregar({ tipoInicial, onCerrar, onGuardar }: 
             </select>
           </label>
           <label>ESTADO
-            <select value={f.estado} onChange={(e) => set('estado', e.target.value as Estado)}>
+            <select
+              value={f.estado}
+              onChange={(e) => {
+                const estado = e.target.value as Estado;
+                setF((prev) => ({ ...prev, estado, progreso: estado === 'Terminado' ? 1 : estado === 'Pendiente' ? 0 : prev.progreso }));
+              }}
+            >
               {ESTADOS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>
@@ -198,6 +217,18 @@ export default function FormularioAgregar({ tipoInicial, onCerrar, onGuardar }: 
           <label>FECHA
             <input type="date" value={f.fecha} onChange={(e) => set('fecha', e.target.value)} />
           </label>
+          <label style={{ gridColumn: '1 / -1' }}>
+            <span style={{ display: 'flex', justifyContent: 'space-between' }}>PROGRESO <span>{Math.round(f.progreso * 100)}%</span></span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(f.progreso * 100)}
+              onChange={(e) => set('progreso', Number(e.target.value) / 100)}
+              style={{ padding: 0, border: 'none', background: 'transparent', accentColor: '#F2B84B', height: 28 }}
+            />
+          </label>
           <label style={{ gridColumn: '1 / -1' }}>DÓNDE
             <input value={f.donde} onChange={(e) => set('donde', e.target.value)} placeholder="Físico, Spotify, MangaDex…" />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -211,6 +242,13 @@ export default function FormularioAgregar({ tipoInicial, onCerrar, onGuardar }: 
           </label>
           <label style={{ gridColumn: '1 / -1' }}>NOTA
             <textarea rows={2} value={f.nota} onChange={(e) => set('nota', e.target.value)} placeholder="Dónde me quedé, qué sigue…" />
+          </label>
+          <label style={{ gridColumn: '1 / -1', flexDirection: 'row', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
+            <input type="checkbox" checked={f.privada} onChange={(e) => set('privada', e.target.checked)} style={{ width: 20, height: 20, padding: 0, accentColor: '#F2B84B', flex: 'none' }} />
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              PRIVADA
+              <span style={{ fontFamily: 'var(--f-texto)', fontSize: 12, letterSpacing: 0, color: '#A99A86' }}>Solo tú la ves en tu archivo; los demás no.</span>
+            </span>
           </label>
         </div>
 
@@ -235,7 +273,7 @@ export default function FormularioAgregar({ tipoInicial, onCerrar, onGuardar }: 
               ...(puedeGuardar ? { background: '#F2B84B', color: '#1A1410' } : { background: '#4A4036', color: '#8F8577' }),
             }}
           >
-            GUARDAR EN EL ESTANTE
+            {editando ? 'GUARDAR CAMBIOS' : 'GUARDAR EN EL ESTANTE'}
           </button>
         </div>
       </div>

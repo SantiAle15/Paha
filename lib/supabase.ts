@@ -46,6 +46,7 @@ export interface FilaResena {
   portada: string | null;
   enlace: string | null;
   temporadas: number[] | null;
+  privada: boolean;
 }
 
 export function deFila(f: FilaResena): Resena {
@@ -73,6 +74,7 @@ export function deFila(f: FilaResena): Resena {
     portada: f.portada,
     ...(f.enlace ? { enlace: f.enlace } : {}),
     ...(f.temporadas?.length ? { temporadas: f.temporadas } : {}),
+    ...(f.privada ? { privada: true } : {}),
   };
 }
 
@@ -101,6 +103,7 @@ export function aFila(r: Resena): FilaResena {
     portada: r.portada ?? null,
     enlace: r.enlace ?? null,
     temporadas: r.temporadas ?? null,
+    privada: Boolean(r.privada),
   };
 }
 

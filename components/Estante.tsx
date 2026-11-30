@@ -18,7 +18,7 @@ import { Arte } from './aparatos/Arte';
 import FormularioAgregar, { type FormularioDatos } from './FormularioAgregar';
 import Entrar from './Entrar';
 import { hayBaseDeDatos, type Perfil } from '@/lib/supabase';
-import { guardarResena, useSesion } from '@/lib/sesion';
+import { actualizarResena, borrarResena, guardarResena, leerMisPrivadas, useSesion } from '@/lib/sesion';
 
 /** Secciones que ya tienen su aparato. Las demás muestran la portada mientras tanto. */
 const CON_APARATO: Array<'all' | Tipo> = ['vinyl', 'movie', 'serie', 'book', 'manga', 'game'];
@@ -42,7 +42,11 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
   const rootRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const [agregadas, setAgregadas] = useState<Resena[]>([]);
+  const [todas, setTodas] = useState<Resena[]>(resenas);
+  /** Reseña que se está editando (el formulario abre con sus datos) */
+  const [editando, setEditando] = useState<Resena | null>(null);
+  /** id de la reseña que pide confirmar el borrado */
+  const [confirmarBorrar, setConfirmarBorrar] = useState<string | null>(null);
   const [consolas, setConsolas] = useState<Record<string, ConsolaId>>({});
   const [hover, setHover] = useState<string | null>(null);
   const [agregando, setAgregando] = useState(false);
@@ -52,6 +56,17 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
   // Sin base de datos se puede agregar (vive en memoria); con base, solo quien es dueño de este archivo
   const esMio = Boolean(perfil && sesion.perfil && sesion.perfil.id === perfil.id);
   const puedeEditar = !hayBaseDeDatos || esMio;
+
+  // El servidor solo manda las públicas: si el archivo es mío, traigo también mis privadas
+  useEffect(() => {
+    if (!esMio || !perfil) return;
+    let vivo = true;
+    leerMisPrivadas(perfil.id).then((privadas) => {
+      if (!vivo || !privadas.length) return;
+      setTodas((prev) => [...prev, ...privadas.filter((p) => !prev.some((x) => x.id === p.id))]);
+    });
+    return () => { vivo = false; };
+  }, [esMio, perfil]);
   const [tipoFormulario, setTipoFormulario] = useState<Tipo>('manga');
   // phase 0 = portada guardada (girada y abajo); 1 = portada fuera, al centro
   const [phase, setPhase] = useState(1);
@@ -66,7 +81,7 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
   const reducir = useReducedMotion() ?? false;
   const flash = useMotionValue(0);
 
-  const items = prepararItems([...resenas, ...agregadas], consolas);
+  const items = prepararItems(todas, consolas);
   const estantes = agruparEstantes(items);
   const seccion = ORDEN[nav.shelf];
   const tieneAparato = CON_APARATO.includes(seccion);
@@ -163,30 +178,37 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
     if (!puedeEditar) { setEntrando(true); return; }
     const t = ORDEN[nav.shelf];
     setTipoFormulario(t === 'all' ? 'manga' : t);
+    setEditando(null);
     setAgregando(true);
   };
 
   const cerrarFormulario = () => {
     setAgregando(false);
+    setEditando(null);
     enfocar();
   };
 
+  const avisoBreve = (texto: string) => {
+    setAviso(texto);
+    setTimeout(() => setAviso((a) => (a === texto ? null : a)), 2500);
+  };
+
   const guardar = (fm: FormularioDatos) => {
-    const n = agregadas.length;
-    const color = fm.color ?? PALETA[(fm.titulo.length + n) % PALETA.length];
-    const nueva: Resena = {
-      id: typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `nueva-${Date.now()}`,
+    const previa = editando;
+    const color = fm.color ?? previa?.color ?? PALETA[(fm.titulo.length + todas.length) % PALETA.length];
+    const datos: Resena = {
+      id: previa?.id ?? (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `nueva-${Date.now()}`),
       tipo: fm.tipo,
       titulo: fm.titulo.trim(),
       autor: fm.autor.trim(),
       anio: fm.anio,
       estrellas: fm.estrellas,
       color,
-      tinta: fm.tinta ?? (PALETA_CLARA.includes(color) ? '#1A1410' : '#FFFFFF'),
+      tinta: fm.tinta ?? previa?.tinta ?? (PALETA_CLARA.includes(color) ? '#1A1410' : '#FFFFFF'),
       estado: fm.estado,
       opinion: fm.opinion.trim(),
-      anioArchivo: fm.fecha ? Number(fm.fecha.slice(0, 4)) : new Date().getFullYear(),
-      progreso: fm.estado === 'Terminado' ? 1 : fm.estado === 'Pendiente' ? 0 : 0.15,
+      anioArchivo: fm.fecha ? Number(fm.fecha.slice(0, 4)) : previa?.anioArchivo ?? new Date().getFullYear(),
+      progreso: fm.progreso,
       nota: fm.nota.trim(),
       cap: fm.cap.trim(),
       donde: fm.donde.trim(),
@@ -195,21 +217,50 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
       portada: fm.portada,
       enlace: fm.enlace || undefined,
       temporadas: fm.temporadas,
+      privada: fm.privada,
       ...(fm.tipo === 'game' ? { consola: fm.consola } : {}),
+      ...(previa?.lomoAncho ? { lomoAncho: previa.lomoAncho } : {}),
+      ...(previa?.lomoAlto ? { lomoAlto: previa.lomoAlto } : {}),
     };
-    setAgregadas((prev) => [...prev, nueva]);
+    setTodas((prev) => (previa ? prev.map((x) => (x.id === datos.id ? datos : x)) : [...prev, datos]));
     setAgregando(false);
+    setEditando(null);
     if (hayBaseDeDatos) {
       setAviso('Guardando…');
-      guardarResena(nueva, fm.foto)
+      (previa ? actualizarResena(datos, fm.foto, previa.portada) : guardarResena(datos, fm.foto))
         .then((final) => {
-          setAgregadas((prev) => prev.map((x) => (x.id === final.id ? final : x)));
-          setAviso('Guardada ✓');
-          setTimeout(() => setAviso((a) => (a === 'Guardada ✓' ? null : a)), 2500);
+          setTodas((prev) => prev.map((x) => (x.id === final.id ? final : x)));
+          avisoBreve(previa ? 'Cambios guardados ✓' : 'Guardada ✓');
         })
         .catch((e: Error) => setAviso(`${e.message}. Se ve aquí, pero se perderá al recargar.`));
     }
-    sacar(ORDEN.indexOf(fm.tipo), nueva.id);
+    sacar(ORDEN.indexOf(fm.tipo), datos.id);
+    enfocar();
+  };
+
+  const editar = (r: Resena) => {
+    setConfirmarBorrar(null);
+    setEditando(r);
+    setAgregando(true);
+  };
+
+  const borrar = (r: Resena) => {
+    // Después de borrar, sale el lomo de al lado en el mismo estante
+    const estante = estantes[nav.shelf];
+    const i = estante.findIndex((x) => x.id === r.id);
+    const vecino = estante[i + 1] ?? estante[i - 1];
+    setTodas((prev) => prev.filter((x) => x.id !== r.id));
+    setConfirmarBorrar(null);
+    if (vecino) sacar(nav.shelf, vecino.id);
+    if (hayBaseDeDatos) {
+      setAviso('Borrando…');
+      borrarResena(r)
+        .then(() => avisoBreve(`"${r.titulo}" borrada`))
+        .catch((e: Error) => {
+          setTodas((prev) => [...prev, r]);
+          setAviso(e.message);
+        });
+    }
     enfocar();
   };
 
@@ -232,7 +283,7 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
             </button>
           )}
         </div>
-        {agregando && <FormularioAgregar tipoInicial={tipoFormulario} onCerrar={cerrarFormulario} onGuardar={guardar} />}
+        {agregando && <FormularioAgregar key={editando?.id ?? 'nueva'} tipoInicial={tipoFormulario} inicial={editando ?? undefined} onCerrar={cerrarFormulario} onGuardar={guardar} />}
       </div>
     );
   }
@@ -257,6 +308,10 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
   const botonContorno: CSSProperties = {
     display: 'flex', alignItems: 'center', height: 40, padding: '0 14px', borderRadius: 999, boxSizing: 'border-box',
     border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(18,14,11,0.45)', color: '#F3EADB', fontFamily: T_MONO, fontSize: 11, cursor: 'pointer',
+  };
+  const botonChico: CSSProperties = {
+    display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 999,
+    border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(18,14,11,0.35)', color: '#F3EADB', fontFamily: T_MONO, fontSize: 11, cursor: 'pointer',
   };
   const campo = (v: string) => <span style={v ? valor : vacio}>{v || 'Vacío'}</span>;
 
@@ -367,7 +422,14 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
       {/* ---------- Reseña · portada · estado ---------- */}
       <main className="escena">
         <section aria-label="Mi reseña" className="panel panel-izq" style={panel(320, 22)}>
-          <span style={etiqueta}>{meta}</span>
+          <span style={etiqueta}>
+            {meta}
+            {cur.privada && (
+              <span style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 999, background: 'rgba(243,234,219,0.16)', color: '#F3EADB', whiteSpace: 'nowrap' }}>
+                🔒 PRIVADA
+              </span>
+            )}
+          </span>
           <h1 style={{ margin: 0, fontFamily: T_TITULO, fontWeight: 700, fontSize: cur.titulo.length > 40 ? 26 : cur.titulo.length > 22 ? 32 : 40, lineHeight: 1, textTransform: 'uppercase', overflowWrap: 'anywhere' }}>{cur.titulo}</h1>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
             <span style={etiqueta}>CALIFICACIÓN</span>
@@ -377,6 +439,28 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
           </div>
           <span style={{ ...etiqueta, marginTop: 4 }}>MI OPINIÓN</span>
           <p style={{ margin: 0, fontFamily: T_TEXTO, fontSize: 14, lineHeight: 1.6 }}>{cur.opinion || 'Sin opinión todavía.'}</p>
+          {puedeEditar && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+              {confirmarBorrar === cur.id ? (
+                <>
+                  <span style={{ ...etiqueta, alignSelf: 'center', color: '#F3EADB' }}>¿BORRARLA PARA SIEMPRE?</span>
+                  <button type="button" onClick={() => setConfirmarBorrar(null)} style={botonChico}>NO</button>
+                  <button type="button" onClick={() => borrar(cur)} style={{ ...botonChico, background: '#E2463A', borderColor: '#E2463A', color: '#FFFFFF' }}>SÍ, BORRAR</button>
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={() => editar(cur)} style={botonChico}>
+                    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 L2.6 7.6 L8.6 1.6 L10.4 3.4 L4.4 9.4 Z" fill="none" stroke="#F3EADB" strokeWidth="1.3" strokeLinejoin="round" /></svg>
+                    EDITAR
+                  </button>
+                  <button type="button" onClick={() => setConfirmarBorrar(cur.id)} style={botonChico}>
+                    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3 H10 M4.5 3 V1.8 H7.5 V3 M3 3 L3.6 10.4 H8.4 L9 3" fill="none" stroke="#F3EADB" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" /></svg>
+                    BORRAR
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </section>
 
         <div className={`escena-centro${tieneAparato ? ' grande' : ''}`}>
@@ -560,7 +644,7 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
         </div>
       </div>
 
-      {agregando && <FormularioAgregar tipoInicial={tipoFormulario} onCerrar={cerrarFormulario} onGuardar={guardar} />}
+      {agregando && <FormularioAgregar key={editando?.id ?? 'nueva'} tipoInicial={tipoFormulario} inicial={editando ?? undefined} onCerrar={cerrarFormulario} onGuardar={guardar} />}
       {entrando && <Entrar sesion={sesion} onCerrar={() => { setEntrando(false); enfocar(); }} />}
       {aviso && (
         <div

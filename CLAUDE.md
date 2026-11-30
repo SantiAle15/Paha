@@ -44,12 +44,12 @@ Los seis aparatos están hechos. Siguiente paso sugerido: revisar todo en un cel
 - Rutas: `/` = archivo de @Sag0 (`USUARIO_PORTADA`), `/@usuario` (reescrito a `app/u/[usuario]`, ver `next.config.ts`), `/archivos` (lista de todos). `components/PaginaArchivo.tsx` arma cada archivo; sin base de datos usa `data/resenas.json`.
 - `lib/sesion.ts`: sesión, perfil, enlace mágico, `crearPerfil`, guardar reseña + foto. `components/Entrar.tsx`: correo → enlace, y la primera vez elegir @usuario. Botón principal: ENTRAR / CREAR MI ARCHIVO / AGREGAR (en el tuyo) / MI ARCHIVO (en el de otro).
 - Probado con cuentas temporales (se borran al final): nadie puede escribir, cambiar ni subir fotos a nombre de otro.
-- Falta: editar/borrar reseñas ya guardadas desde la página (hoy solo agregar).
+- Reseñas privadas (`privada`, `supabase/03-privadas.sql`): la política de lectura solo deja verlas a su dueño; el servidor lee como anónimo y el navegador del dueño las agrega con `leerMisPrivadas`. Editar (el mismo `FormularioAgregar` con `inicial`) y borrar (con confirmación; borra también la foto subida) desde el panel izquierdo. El formulario tiene progreso a mano (deslizador) y casilla PRIVADA.
 - App instalable (30 nov 2026): `app/manifest.ts`, íconos en `public/` (se generan con un SVG de un estante), `public/sw.js` (páginas: red y si no, copia; estáticos: copia), `components/RegistrarApp.tsx` (solo en producción).
 
 ### Siguiente: red social (decidido con el usuario, 30 nov 2026)
 - HECHO (parte 1): cuentas, `/@usuario`, `/archivos`, portada = @Sag0.
-- Parte 2: cada reseña puede marcarse privada (solo la ve su dueño).
+- HECHO (parte 2): reseñas privadas, editar y borrar.
 - Parte 3: seguir, me gusta y comentarios.
 - Antes de abrirlo a más gente: correo propio (p. ej. Resend) porque el de Supabase manda ~2 correos/hora, y que Sag0 pueda borrar reseñas/fotos de cualquiera (moderación).
 - `data/resenas.respaldo.json`: copia de los datos antes de llenar portadas automáticamente.

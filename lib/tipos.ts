@@ -41,6 +41,8 @@ export interface Resena {
   enlace?: string;
   /** Series: episodios por temporada, [10, 8, 9] (de TMDB) */
   temporadas?: number[];
+  /** Solo la ve quien la escribió */
+  privada?: boolean;
   /** Opcional: tamaño propio del lomo (libros) */
   lomoAncho?: number;
   lomoAlto?: number;

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { BUCKET_PORTADAS, USUARIO_VALIDO, aFila, hayBaseDeDatos, supabase, type Perfil } from './supabase';
+import { BUCKET_PORTADAS, USUARIO_VALIDO, aFila, deFila, hayBaseDeDatos, supabase, type FilaResena, type Perfil } from './supabase';
 import type { Resena } from './tipos';
 
 export interface EstadoSesion {
@@ -72,20 +72,63 @@ export async function crearPerfil(userId: string, usuario: string): Promise<stri
   return error.message;
 }
 
-/** Guarda una reseña nueva (y su foto, si la subí) en Supabase. Regresa la reseña con la URL final de la foto. */
-export async function guardarResena(r: Resena, foto: Blob | null): Promise<Resena> {
-  const sb = supabase();
-  const { data: { user } } = await sb.auth.getUser();
+/** La parte de la ruta dentro del bucket si la portada es una foto que subí; null si viene de una API */
+function rutaDeFoto(portada: string | null | undefined): string | null {
+  const marca = `/storage/v1/object/public/${BUCKET_PORTADAS}/`;
+  if (!portada || !portada.includes(marca)) return null;
+  return decodeURIComponent(portada.split(marca)[1].split('?')[0]);
+}
+
+async function usuarioActual() {
+  const { data: { user } } = await supabase().auth.getUser();
   if (!user) throw new Error('Tu sesión se cerró; vuelve a entrar');
-  let final = r;
-  if (foto) {
-    // Cada quien sube a su carpeta: <user_id>/<reseña>.jpg
-    const ruta = `${user.id}/${r.id}.jpg`;
-    const { error } = await sb.storage.from(BUCKET_PORTADAS).upload(ruta, foto, { contentType: foto.type || 'image/jpeg', upsert: true });
-    if (error) throw new Error(`No se pudo subir la foto: ${error.message}`);
-    final = { ...r, portada: sb.storage.from(BUCKET_PORTADAS).getPublicUrl(ruta).data.publicUrl };
-  }
-  const { error } = await sb.from('resenas').insert({ ...aFila(final), user_id: user.id });
+  return user;
+}
+
+/** Sube la foto a <user_id>/<reseña>.jpg y regresa su URL pública (con versión para que no se quede la vieja en caché) */
+async function subirFoto(userId: string, resenaId: string, foto: Blob): Promise<string> {
+  const sb = supabase();
+  const ruta = `${userId}/${resenaId}.jpg`;
+  const { error } = await sb.storage.from(BUCKET_PORTADAS).upload(ruta, foto, { contentType: foto.type || 'image/jpeg', upsert: true });
+  if (error) throw new Error(`No se pudo subir la foto: ${error.message}`);
+  return `${sb.storage.from(BUCKET_PORTADAS).getPublicUrl(ruta).data.publicUrl}?v=${Date.now()}`;
+}
+
+/** Guarda una reseña nueva (y su foto, si la subí). Regresa la reseña con la URL final de la foto. */
+export async function guardarResena(r: Resena, foto: Blob | null): Promise<Resena> {
+  const user = await usuarioActual();
+  const final = foto ? { ...r, portada: await subirFoto(user.id, r.id, foto) } : r;
+  const { error } = await supabase().from('resenas').insert({ ...aFila(final), user_id: user.id });
   if (error) throw new Error(`No se pudo guardar: ${error.message}`);
   return final;
+}
+
+/** Guarda los cambios de una reseña mía. Si cambié de foto (o la quité por una de la API), borra la vieja. */
+export async function actualizarResena(r: Resena, foto: Blob | null, portadaAnterior: string | null | undefined): Promise<Resena> {
+  const user = await usuarioActual();
+  const final = foto ? { ...r, portada: await subirFoto(user.id, r.id, foto) } : r;
+  const { id, ...cambios } = aFila(final);
+  const { data, error } = await supabase().from('resenas').update(cambios).eq('id', id).select('id');
+  if (error) throw new Error(`No se pudo guardar: ${error.message}`);
+  if (!data?.length) throw new Error('No se encontró la reseña o no es tuya');
+  const vieja = rutaDeFoto(portadaAnterior);
+  if (vieja && vieja !== rutaDeFoto(final.portada)) await supabase().storage.from(BUCKET_PORTADAS).remove([vieja]);
+  return final;
+}
+
+/** Borra una reseña mía y su foto, si era subida */
+export async function borrarResena(r: Resena): Promise<void> {
+  await usuarioActual();
+  const { data, error } = await supabase().from('resenas').delete().eq('id', r.id).select('id');
+  if (error) throw new Error(`No se pudo borrar: ${error.message}`);
+  if (!data?.length) throw new Error('No se encontró la reseña o no es tuya');
+  const ruta = rutaDeFoto(r.portada);
+  if (ruta) await supabase().storage.from(BUCKET_PORTADAS).remove([ruta]);
+}
+
+/** Mis reseñas privadas (el servidor solo manda las públicas) */
+export async function leerMisPrivadas(userId: string): Promise<Resena[]> {
+  const { data, error } = await supabase().from('resenas').select('*').eq('user_id', userId).eq('privada', true);
+  if (error) return [];
+  return (data as FilaResena[]).map(deFila);
 }
