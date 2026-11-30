@@ -36,7 +36,14 @@ Los seis aparatos están hechos. Siguiente paso sugerido: revisar todo en un cel
 - Rutas: `/api/buscar?tipo=&q=`, `/api/detalle?fuente=&id=` (año de Deezer; director, plataformas en México y temporadas de TMDB), `/api/portada?url=` (proxy de imágenes con lista de servidores permitidos: así el canvas puede sacar el color).
 - `FormularioAgregar`: busca mientras escribes, al elegir llena portada/autor/año/consola y saca el color de la portada; si no aparece, "SUBIR MI FOTO" (se reduce a 900 px).
 - `components/aparatos/Arte.tsx`: la portada real en todos los aparatos; sin portada se queda el bloque de color.
-- Decidido con el usuario: el progreso se lleva a mano (no se conecta a Goodreads/MangaDex/etc.). País: México. Base de datos: **Supabase** (para editar desde cualquier lado, publicada en Vercel desde GitHub). Falta conectarla: hoy lo agregado se pierde al recargar.
+- Decidido con el usuario: el progreso se lleva a mano (no se conecta a Goodreads/MangaDex/etc.). País: México.
+
+### Base de datos y publicación (30 nov 2026)
+- Página: https://paha-three.vercel.app (Vercel, proyecto `paha`, se publica sola con cada push a `main` de github.com/SantiAle15/Paha). Las claves de las APIs y las públicas de Supabase ya están en Vercel.
+- **Supabase** (proyecto `gitlsgjeiapcozhhcjoi`): tabla `resenas` (lectura pública, escritura solo dueños), tabla `duenos` (user_id de quien puede editar), bucket público `portadas` para fotos subidas. Esquema en `supabase/esquema.sql` (se puede volver a correr); `supabase/cargar.mjs` sube `data/resenas.json`.
+- `app/page.tsx` lee de Supabase (`lib/supabase.ts`) y si falla usa `data/resenas.json`. `lib/sesion.ts`: sesión, enlace mágico al correo, guardar reseña + foto. `components/Entrar.tsx`: ventanita de entrar. Sin sesión de dueño el botón dice ENTRAR.
+- Para hacer dueño a alguien: que entre una vez con su correo y luego `insert into public.duenos (user_id) select id from auth.users where email = '...'` (con `SUPABASE_ACCESS_TOKEN` del `.env.local` vía la Management API).
+- Falta: editar/borrar reseñas ya guardadas desde la página (hoy solo agregar).
 - `data/resenas.respaldo.json`: copia de los datos antes de llenar portadas automáticamente.
 
 Pendientes menores: los marcadores de año del estante se enciman cuando los lomos son delgados; la guía de la tele aproxima los episodios (sin API todavía).

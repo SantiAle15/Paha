@@ -16,6 +16,9 @@ import Tocadiscos from './aparatos/Tocadiscos';
 import Vitrina from './aparatos/Vitrina';
 import { Arte } from './aparatos/Arte';
 import FormularioAgregar, { type FormularioDatos } from './FormularioAgregar';
+import Entrar from './Entrar';
+import { hayBaseDeDatos } from '@/lib/supabase';
+import { guardarResena, salir, useSesion } from '@/lib/sesion';
 
 /** Secciones que ya tienen su aparato. Las demás muestran la portada mientras tanto. */
 const CON_APARATO: Array<'all' | Tipo> = ['vinyl', 'movie', 'serie', 'book', 'manga', 'game'];
@@ -41,6 +44,11 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
   const [consolas, setConsolas] = useState<Record<string, ConsolaId>>({});
   const [hover, setHover] = useState<string | null>(null);
   const [agregando, setAgregando] = useState(false);
+  const sesion = useSesion();
+  const [entrando, setEntrando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  // Sin base de datos se puede agregar (vive en memoria); con base, solo el dueño
+  const puedeEditar = !hayBaseDeDatos || sesion.esDueno;
   const [tipoFormulario, setTipoFormulario] = useState<Tipo>('manga');
   // phase 0 = portada guardada (girada y abajo); 1 = portada fuera, al centro
   const [phase, setPhase] = useState(1);
@@ -149,6 +157,7 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
   }, []);
 
   const abrirFormulario = () => {
+    if (!puedeEditar) { setEntrando(true); return; }
     const t = ORDEN[nav.shelf];
     setTipoFormulario(t === 'all' ? 'manga' : t);
     setAgregando(true);
@@ -163,7 +172,7 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
     const n = agregadas.length;
     const color = fm.color ?? PALETA[(fm.titulo.length + n) % PALETA.length];
     const nueva: Resena = {
-      id: `nueva-${Date.now()}`,
+      id: typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `nueva-${Date.now()}`,
       tipo: fm.tipo,
       titulo: fm.titulo.trim(),
       autor: fm.autor.trim(),
@@ -187,6 +196,16 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
     };
     setAgregadas((prev) => [...prev, nueva]);
     setAgregando(false);
+    if (hayBaseDeDatos) {
+      setAviso('Guardando…');
+      guardarResena(nueva, fm.foto)
+        .then((final) => {
+          setAgregadas((prev) => prev.map((x) => (x.id === final.id ? final : x)));
+          setAviso('Guardada ✓');
+          setTimeout(() => setAviso((a) => (a === 'Guardada ✓' ? null : a)), 2500);
+        })
+        .catch((e: Error) => setAviso(`${e.message}. Se ve aquí, pero se perderá al recargar.`));
+    }
     sacar(ORDEN.indexOf(fm.tipo), nueva.id);
     enfocar();
   };
@@ -300,8 +319,18 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
             }}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 V11 M1 6 H11" stroke="#2A2520" strokeWidth="2" strokeLinecap="round" /></svg>
-            AGREGAR
+            {puedeEditar ? 'AGREGAR' : 'ENTRAR'}
           </button>
+          {hayBaseDeDatos && sesion.sesion && (
+            <button
+              type="button"
+              onClick={() => salir()}
+              title={`Sesión: ${sesion.sesion.user.email ?? ''}`}
+              style={{ height: 40, padding: '0 12px', borderRadius: 999, border: '1px solid rgba(255,255,255,0.25)', background: 'transparent', color: '#F3EADB', fontFamily: T_MONO, fontSize: 11, cursor: 'pointer' }}
+            >
+              SALIR
+            </button>
+          )}
         </div>
       </header>
 
@@ -502,6 +531,20 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
       </div>
 
       {agregando && <FormularioAgregar tipoInicial={tipoFormulario} onCerrar={cerrarFormulario} onGuardar={guardar} />}
+      {entrando && <Entrar sesion={sesion} onCerrar={() => { setEntrando(false); enfocar(); }} />}
+      {aviso && (
+        <div
+          role="status"
+          onClick={() => setAviso(null)}
+          style={{
+            position: 'fixed', left: '50%', bottom: 24, transform: 'translateX(-50%)', zIndex: 70, maxWidth: 'calc(100vw - 32px)',
+            background: '#F3EADB', color: '#2A2520', borderRadius: 999, padding: '10px 18px', fontFamily: T_TEXTO, fontSize: 13, cursor: 'pointer',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.4)',
+          }}
+        >
+          {aviso}
+        </div>
+      )}
     </div>
   );
 }
