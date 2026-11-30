@@ -6,10 +6,17 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const clave = process.env.SUPABASE_SECRET_KEY;
 if (!url || !clave) throw new Error('Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SECRET_KEY en .env.local');
 
+// Las reseñas del archivo se cargan a nombre de este @usuario (por defecto, el de la portada)
+const usuario = process.env.CARGAR_USUARIO ?? 'Sag0';
+const cab = { apikey: clave, Authorization: `Bearer ${clave}` };
+const [perfil] = await (await fetch(`${url}/rest/v1/perfiles?select=id&usuario=ilike.${usuario}`, { headers: cab })).json();
+if (!perfil) throw new Error(`No existe el perfil @${usuario}`);
+
 const resenas = JSON.parse(readFileSync(new URL('../data/resenas.json', import.meta.url), 'utf8'));
 
 const filas = resenas.map((r) => ({
   id: r.id,
+  user_id: perfil.id,
   tipo: r.tipo,
   titulo: r.titulo,
   autor: r.autor ?? '',

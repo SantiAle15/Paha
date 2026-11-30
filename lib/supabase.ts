@@ -104,16 +104,69 @@ export function aFila(r: Resena): FilaResena {
   };
 }
 
-/** Lee todas las reseñas en el servidor (sin sesión: solo lectura pública). null si no hay base o falló. */
-export async function leerResenas(): Promise<Resena[] | null> {
+export interface Perfil {
+  id: string;
+  usuario: string;
+  nombre: string;
+}
+
+/** Formato de @usuario: 3 a 20 letras, números o guion bajo */
+export const USUARIO_VALIDO = /^[A-Za-z0-9_]{3,20}$/;
+
+/** El archivo que abre la página principal */
+export const USUARIO_PORTADA = 'Sag0';
+
+const delServidor = () => createClient(URL_SB, CLAVE_SB, { auth: { persistSession: false, autoRefreshToken: false } });
+
+/** Busca un perfil por @usuario (sin importar mayúsculas). null si no existe o no hay base. */
+export async function leerPerfil(usuario: string): Promise<Perfil | null> {
+  if (!hayBaseDeDatos || !USUARIO_VALIDO.test(usuario)) return null;
+  try {
+    const { data, error } = await delServidor().from('perfiles').select('id, usuario, nombre').ilike('usuario', usuario).maybeSingle();
+    if (error) throw error;
+    return data as Perfil | null;
+  } catch (e) {
+    console.error('[supabase] no se pudo leer el perfil', e);
+    return null;
+  }
+}
+
+/** Las reseñas de una persona (solo lectura pública). null si falló. */
+export async function leerResenas(userId: string): Promise<Resena[] | null> {
   if (!hayBaseDeDatos) return null;
   try {
-    const sb = createClient(URL_SB, CLAVE_SB, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await sb.from('resenas').select('*').order('anio_archivo').order('titulo');
+    const { data, error } = await delServidor().from('resenas').select('*').eq('user_id', userId).order('anio_archivo').order('titulo');
     if (error) throw error;
     return (data as FilaResena[]).map(deFila);
   } catch (e) {
     console.error('[supabase] no se pudieron leer las reseñas', e);
     return null;
+  }
+}
+
+export interface Archivo extends Perfil {
+  total: number;
+  /** Portadas de sus reseñas más recientes, para la tarjeta */
+  portadas: string[];
+}
+
+/** Todos los archivos (perfiles) con cuántas reseñas tienen */
+export async function listarArchivos(): Promise<Archivo[]> {
+  if (!hayBaseDeDatos) return [];
+  try {
+    const sb = delServidor();
+    const [{ data: perfiles, error: e1 }, { data: filas, error: e2 }] = await Promise.all([
+      sb.from('perfiles').select('id, usuario, nombre').order('creado'),
+      sb.from('resenas').select('user_id, portada, creado').order('creado', { ascending: false }),
+    ]);
+    if (e1) throw e1;
+    if (e2) throw e2;
+    return (perfiles as Perfil[]).map((p) => {
+      const suyas = (filas as { user_id: string; portada: string | null }[]).filter((f) => f.user_id === p.id);
+      return { ...p, total: suyas.length, portadas: suyas.map((f) => f.portada).filter((x): x is string => Boolean(x)).slice(0, 5) };
+    });
+  } catch (e) {
+    console.error('[supabase] no se pudieron listar los archivos', e);
+    return [];
   }
 }

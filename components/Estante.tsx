@@ -17,8 +17,8 @@ import Vitrina from './aparatos/Vitrina';
 import { Arte } from './aparatos/Arte';
 import FormularioAgregar, { type FormularioDatos } from './FormularioAgregar';
 import Entrar from './Entrar';
-import { hayBaseDeDatos } from '@/lib/supabase';
-import { guardarResena, salir, useSesion } from '@/lib/sesion';
+import { hayBaseDeDatos, type Perfil } from '@/lib/supabase';
+import { guardarResena, useSesion } from '@/lib/sesion';
 
 /** Secciones que ya tienen su aparato. Las demás muestran la portada mientras tanto. */
 const CON_APARATO: Array<'all' | Tipo> = ['vinyl', 'movie', 'serie', 'book', 'manga', 'game'];
@@ -34,9 +34,11 @@ const nombreEstante = (n: number) => (ORDEN[n] === 'all' ? 'TODO' : TIPOS[ORDEN[
 interface Props {
   resenas: Resena[];
   estanteInicial?: 'all' | Tipo;
+  /** De quién es este archivo (null sin base de datos) */
+  perfil?: Perfil | null;
 }
 
-export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
+export default function Estante({ resenas, estanteInicial = 'all', perfil = null }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -47,8 +49,9 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
   const sesion = useSesion();
   const [entrando, setEntrando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  // Sin base de datos se puede agregar (vive en memoria); con base, solo el dueño
-  const puedeEditar = !hayBaseDeDatos || sesion.esDueno;
+  // Sin base de datos se puede agregar (vive en memoria); con base, solo quien es dueño de este archivo
+  const esMio = Boolean(perfil && sesion.perfil && sesion.perfil.id === perfil.id);
+  const puedeEditar = !hayBaseDeDatos || esMio;
   const [tipoFormulario, setTipoFormulario] = useState<Tipo>('manga');
   // phase 0 = portada guardada (girada y abajo); 1 = portada fuera, al centro
   const [phase, setPhase] = useState(1);
@@ -214,7 +217,24 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
   const cur = items.find((x) => x.id === nav.sel) || items[0];
 
   if (!cur) {
-    return <div style={{ minHeight: '100vh', color: '#F3EADB', fontFamily: T_MONO, padding: 28 }}>No hay reseñas todavía.</div>;
+    const nombre = perfil ? `@${perfil.usuario}` : 'Este archivo';
+    return (
+      <div style={{ minHeight: '100vh', color: '#F3EADB', fontFamily: T_MONO, padding: 28, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <span style={{ fontFamily: T_TITULO, fontWeight: 700, fontSize: 34, letterSpacing: 1 }}>ARCHIVO·{(perfil?.usuario ?? 'Sag0').toUpperCase()}</span>
+        <p style={{ margin: 0, fontFamily: T_TEXTO, fontSize: 15, color: '#C9BCA8', maxWidth: 360, lineHeight: 1.5 }}>
+          {puedeEditar ? 'Tu archivo está vacío. Agrega tu primera reseña: una película, un disco, un libro, un juego…' : `${nombre} todavía no tiene reseñas.`}
+        </p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {hayBaseDeDatos && <a href="/archivos" style={{ display: 'flex', alignItems: 'center', height: 40, padding: '0 16px', borderRadius: 999, border: '1px solid rgba(255,255,255,0.25)', color: '#F3EADB', fontSize: 11, textDecoration: 'none' }}>VER OTROS ARCHIVOS</a>}
+          {puedeEditar && (
+            <button type="button" onClick={abrirFormulario} style={{ height: 40, padding: '0 18px', borderRadius: 999, border: 'none', background: '#F3EADB', color: '#2A2520', fontFamily: T_MONO, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+              + AGREGAR
+            </button>
+          )}
+        </div>
+        {agregando && <FormularioAgregar tipoInicial={tipoFormulario} onCerrar={cerrarFormulario} onGuardar={guardar} />}
+      </div>
+    );
   }
 
   const esVinilo = cur.tipo === 'vinyl';
@@ -230,6 +250,14 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
   };
   const vacio: CSSProperties = { color: '#8F8577', fontFamily: T_TEXTO, fontSize: 14, letterSpacing: 0 };
   const valor: CSSProperties = { color: '#F3EADB', fontFamily: T_TEXTO, fontSize: 14, letterSpacing: 0 };
+  const botonPrincipal: CSSProperties = {
+    display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 999, border: 'none', boxSizing: 'border-box',
+    background: '#F3EADB', color: '#2A2520', fontFamily: T_MONO, fontSize: 12, fontWeight: 700, cursor: 'pointer',
+  };
+  const botonContorno: CSSProperties = {
+    display: 'flex', alignItems: 'center', height: 40, padding: '0 14px', borderRadius: 999, boxSizing: 'border-box',
+    border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(18,14,11,0.45)', color: '#F3EADB', fontFamily: T_MONO, fontSize: 11, cursor: 'pointer',
+  };
   const campo = (v: string) => <span style={v ? valor : vacio}>{v || 'Vacío'}</span>;
 
   const radioObjeto = cur.tipo === 'book' ? '2px 6px 6px 2px'
@@ -269,7 +297,9 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
 
       {/* ---------- Encabezado ---------- */}
       <header className="encabezado" style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <span style={{ fontFamily: T_TITULO, fontWeight: 700, fontSize: 22, letterSpacing: 1 }}>ARCHIVO·SAG0</span>
+        <a href={perfil ? `/@${perfil.usuario}` : '/'} style={{ fontFamily: T_TITULO, fontWeight: 700, fontSize: 22, letterSpacing: 1, textDecoration: 'none', color: '#F3EADB' }}>
+          ARCHIVO·{(perfil?.usuario ?? 'Sag0').toUpperCase()}
+        </a>
         <nav aria-label="Estantes" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {ORDEN.map((t, n) => {
             const activo = n === nav.shelf;
@@ -311,24 +341,24 @@ export default function Estante({ resenas, estanteInicial = 'all' }: Props) {
                 : <path d="M11.5 6 L15 10 M15 6 L11.5 10" stroke="#F3EADB" strokeWidth="1.4" strokeLinecap="round" />}
             </svg>
           </button>
-          <button
-            onClick={abrirFormulario}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 999, border: 'none',
-              background: '#F3EADB', color: '#2A2520', fontFamily: T_MONO, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-            }}
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 V11 M1 6 H11" stroke="#2A2520" strokeWidth="2" strokeLinecap="round" /></svg>
-            {puedeEditar ? 'AGREGAR' : 'ENTRAR'}
-          </button>
-          {hayBaseDeDatos && sesion.sesion && (
-            <button
-              type="button"
-              onClick={() => salir()}
-              title={`Sesión: ${sesion.sesion.user.email ?? ''}`}
-              style={{ height: 40, padding: '0 12px', borderRadius: 999, border: '1px solid rgba(255,255,255,0.25)', background: 'transparent', color: '#F3EADB', fontFamily: T_MONO, fontSize: 11, cursor: 'pointer' }}
-            >
-              SALIR
+          {hayBaseDeDatos && (
+            <a href="/archivos" style={{ ...botonContorno, textDecoration: 'none' }} title="Ver los archivos de otras personas">ARCHIVOS</a>
+          )}
+          {hayBaseDeDatos && sesion.sesion && sesion.perfil && (
+            <button type="button" onClick={() => setEntrando(true)} style={botonContorno} title={sesion.sesion.user.email ?? ''}>
+              @{sesion.perfil.usuario}
+            </button>
+          )}
+          {puedeEditar ? (
+            <button type="button" onClick={abrirFormulario} style={botonPrincipal}>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 V11 M1 6 H11" stroke="#2A2520" strokeWidth="2" strokeLinecap="round" /></svg>
+              AGREGAR
+            </button>
+          ) : sesion.perfil ? (
+            <a href={`/@${sesion.perfil.usuario}`} style={{ ...botonPrincipal, textDecoration: 'none' }}>MI ARCHIVO</a>
+          ) : (
+            <button type="button" onClick={() => setEntrando(true)} style={botonPrincipal}>
+              {sesion.sesion ? 'CREAR MI ARCHIVO' : 'ENTRAR'}
             </button>
           )}
         </div>

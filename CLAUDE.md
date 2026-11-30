@@ -40,10 +40,18 @@ Los seis aparatos están hechos. Siguiente paso sugerido: revisar todo en un cel
 
 ### Base de datos y publicación (30 nov 2026)
 - Página: https://paha-three.vercel.app (Vercel, proyecto `paha`, se publica sola con cada push a `main` de github.com/SantiAle15/Paha). Las claves de las APIs y las públicas de Supabase ya están en Vercel.
-- **Supabase** (proyecto `gitlsgjeiapcozhhcjoi`): tabla `resenas` (lectura pública, escritura solo dueños), tabla `duenos` (user_id de quien puede editar), bucket público `portadas` para fotos subidas. Esquema en `supabase/esquema.sql` (se puede volver a correr); `supabase/cargar.mjs` sube `data/resenas.json`.
-- `app/page.tsx` lee de Supabase (`lib/supabase.ts`) y si falla usa `data/resenas.json`. `lib/sesion.ts`: sesión, enlace mágico al correo, guardar reseña + foto. `components/Entrar.tsx`: ventanita de entrar. Sin sesión de dueño el botón dice ENTRAR.
-- Para hacer dueño a alguien: que entre una vez con su correo y luego `insert into public.duenos (user_id) select id from auth.users where email = '...'` (con `SUPABASE_ACCESS_TOKEN` del `.env.local` vía la Management API).
+- **Supabase** (proyecto `gitlsgjeiapcozhhcjoi`): `perfiles` (id = auth.users, `usuario` único sin importar mayúsculas), `resenas` (con `user_id`; lectura pública, cada quien escribe las suyas), `duenos` = moderadores (pueden borrar lo de cualquiera; hoy solo Sag0), bucket público `portadas` con una carpeta por `user_id`. SQL en `supabase/esquema.sql` y luego `supabase/02-perfiles.sql` (se pueden volver a correr). `supabase/cargar.mjs` sube `data/resenas.json` a nombre de @Sag0.
+- Rutas: `/` = archivo de @Sag0 (`USUARIO_PORTADA`), `/@usuario` (reescrito a `app/u/[usuario]`, ver `next.config.ts`), `/archivos` (lista de todos). `components/PaginaArchivo.tsx` arma cada archivo; sin base de datos usa `data/resenas.json`.
+- `lib/sesion.ts`: sesión, perfil, enlace mágico, `crearPerfil`, guardar reseña + foto. `components/Entrar.tsx`: correo → enlace, y la primera vez elegir @usuario. Botón principal: ENTRAR / CREAR MI ARCHIVO / AGREGAR (en el tuyo) / MI ARCHIVO (en el de otro).
+- Probado con cuentas temporales (se borran al final): nadie puede escribir, cambiar ni subir fotos a nombre de otro.
 - Falta: editar/borrar reseñas ya guardadas desde la página (hoy solo agregar).
+- App instalable (30 nov 2026): `app/manifest.ts`, íconos en `public/` (se generan con un SVG de un estante), `public/sw.js` (páginas: red y si no, copia; estáticos: copia), `components/RegistrarApp.tsx` (solo en producción).
+
+### Siguiente: red social (decidido con el usuario, 30 nov 2026)
+- HECHO (parte 1): cuentas, `/@usuario`, `/archivos`, portada = @Sag0.
+- Parte 2: cada reseña puede marcarse privada (solo la ve su dueño).
+- Parte 3: seguir, me gusta y comentarios.
+- Antes de abrirlo a más gente: correo propio (p. ej. Resend) porque el de Supabase manda ~2 correos/hora, y que Sag0 pueda borrar reseñas/fotos de cualquiera (moderación).
 - `data/resenas.respaldo.json`: copia de los datos antes de llenar portadas automáticamente.
 
 Pendientes menores: los marcadores de año del estante se enciman cuando los lomos son delgados; la guía de la tele aproxima los episodios (sin API todavía).

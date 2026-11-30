@@ -1,21 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { BUCKET_PORTADAS, aFila, hayBaseDeDatos, supabase } from './supabase';
+import { BUCKET_PORTADAS, USUARIO_VALIDO, aFila, hayBaseDeDatos, supabase, type Perfil } from './supabase';
 import type { Resena } from './tipos';
 
 export interface EstadoSesion {
   /** Hay alguien con sesión iniciada */
   sesion: Session | null;
-  /** Esa persona está en la tabla duenos: puede agregar y editar */
-  esDueno: boolean;
+  /** Su perfil (@usuario); null si todavía no elige usuario */
+  perfil: Perfil | null;
+  /** Moderador: puede borrar lo de cualquiera */
+  esModerador: boolean;
   cargando: boolean;
+  /** Vuelve a leer el perfil (después de elegir usuario) */
+  recargar: () => void;
 }
 
-/** Sigue la sesión de Supabase y dice si quien entró es dueño del archivo */
+/** Sigue la sesión de Supabase y trae el perfil de quien entró */
 export function useSesion(): EstadoSesion {
-  const [estado, setEstado] = useState<EstadoSesion>({ sesion: null, esDueno: false, cargando: hayBaseDeDatos });
+  const [estado, setEstado] = useState<Omit<EstadoSesion, 'recargar'>>({ sesion: null, perfil: null, esModerador: false, cargando: hayBaseDeDatos });
+  const [vuelta, setVuelta] = useState(0);
+  const recargar = useCallback(() => setVuelta((v) => v + 1), []);
 
   useEffect(() => {
     if (!hayBaseDeDatos) return;
@@ -24,20 +30,23 @@ export function useSesion(): EstadoSesion {
 
     const revisar = async (sesion: Session | null) => {
       if (!sesion) {
-        if (vivo) setEstado({ sesion: null, esDueno: false, cargando: false });
+        if (vivo) setEstado({ sesion: null, perfil: null, esModerador: false, cargando: false });
         return;
       }
-      const { data } = await sb.from('duenos').select('user_id').eq('user_id', sesion.user.id).maybeSingle();
-      if (vivo) setEstado({ sesion, esDueno: Boolean(data), cargando: false });
+      const [{ data: perfil }, { data: mod }] = await Promise.all([
+        sb.from('perfiles').select('id, usuario, nombre').eq('id', sesion.user.id).maybeSingle(),
+        sb.from('duenos').select('user_id').eq('user_id', sesion.user.id).maybeSingle(),
+      ]);
+      if (vivo) setEstado({ sesion, perfil: (perfil as Perfil | null) ?? null, esModerador: Boolean(mod), cargando: false });
     };
 
     sb.auth.getSession().then(({ data }) => revisar(data.session));
     // Llamar a Supabase dentro del callback puede trabarse: se difiere un tick
     const { data: sub } = sb.auth.onAuthStateChange((_evento, sesion) => { setTimeout(() => revisar(sesion), 0); });
     return () => { vivo = false; sub.subscription.unsubscribe(); };
-  }, []);
+  }, [vuelta]);
 
-  return estado;
+  return { ...estado, recargar };
 }
 
 /** Manda el enlace para entrar sin contraseña */
@@ -53,17 +62,30 @@ export async function salir() {
   await supabase().auth.signOut();
 }
 
+/** Crea el perfil con el @usuario elegido. Regresa un mensaje de error o null. */
+export async function crearPerfil(userId: string, usuario: string): Promise<string | null> {
+  const u = usuario.trim().replace(/^@/, '');
+  if (!USUARIO_VALIDO.test(u)) return 'Usa de 3 a 20 letras, números o guion bajo (sin espacios ni acentos).';
+  const { error } = await supabase().from('perfiles').insert({ id: userId, usuario: u, nombre: u });
+  if (!error) return null;
+  if (error.code === '23505') return `@${u} ya está ocupado. Prueba otro.`;
+  return error.message;
+}
+
 /** Guarda una reseña nueva (y su foto, si la subí) en Supabase. Regresa la reseña con la URL final de la foto. */
 export async function guardarResena(r: Resena, foto: Blob | null): Promise<Resena> {
   const sb = supabase();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) throw new Error('Tu sesión se cerró; vuelve a entrar');
   let final = r;
   if (foto) {
-    const ruta = `${r.id}.jpg`;
+    // Cada quien sube a su carpeta: <user_id>/<reseña>.jpg
+    const ruta = `${user.id}/${r.id}.jpg`;
     const { error } = await sb.storage.from(BUCKET_PORTADAS).upload(ruta, foto, { contentType: foto.type || 'image/jpeg', upsert: true });
     if (error) throw new Error(`No se pudo subir la foto: ${error.message}`);
     final = { ...r, portada: sb.storage.from(BUCKET_PORTADAS).getPublicUrl(ruta).data.publicUrl };
   }
-  const { error } = await sb.from('resenas').insert(aFila(final));
+  const { error } = await sb.from('resenas').insert({ ...aFila(final), user_id: user.id });
   if (error) throw new Error(`No se pudo guardar: ${error.message}`);
   return final;
 }

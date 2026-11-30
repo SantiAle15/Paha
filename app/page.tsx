@@ -1,14 +1,8 @@
-import Estante from '@/components/Estante';
-import { ORDEN } from '@/lib/catalogo';
-import respaldo from '@/data/resenas.json';
-import { leerResenas } from '@/lib/supabase';
-import type { Resena, Tipo } from '@/lib/tipos';
+import PaginaArchivo from '@/components/PaginaArchivo';
+import { USUARIO_PORTADA } from '@/lib/supabase';
 
-/** /?seccion=vinyl abre directo en Música (sirve como enlace a cada estante) */
+/** La página principal abre el archivo de Sag0. /?seccion=vinyl abre directo en Música. */
 export default async function Home({ searchParams }: { searchParams: Promise<{ seccion?: string }> }) {
   const { seccion } = await searchParams;
-  const inicial = ORDEN.includes(seccion as Tipo) ? (seccion as 'all' | Tipo) : 'manga';
-  // Las reseñas vienen de Supabase; si no está configurado o falla, de data/resenas.json
-  const resenas = (await leerResenas()) ?? (respaldo as Resena[]);
-  return <Estante key={inicial} resenas={resenas} estanteInicial={inicial} />;
+  return <PaginaArchivo usuario={USUARIO_PORTADA} seccion={seccion} />;
 }
