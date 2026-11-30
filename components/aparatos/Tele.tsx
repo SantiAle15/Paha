@@ -343,11 +343,15 @@ function Canal({ item, numero, sombraTitulo }: { item: Item; numero: string; som
 function Guia({ item, numero }: { item: Item; numero: string }) {
   const cap = leerCapitulo(item.cap);
   const terminado = item.estado === 'Terminado';
-  const temporadas = cap?.t ?? 1;
-  // No sabemos cuántos episodios tiene cada temporada todavía (llegará con la API);
-  // en la temporada actual mostramos hasta donde voy y unos cuantos más.
-  const episodiosActual = cap ? (terminado ? cap.e : Math.max(cap.e + 3, 8)) : 8;
-  const filas = Array.from({ length: temporadas }, (_, k) => k + 1).slice(-4);
+  // Episodios reales por temporada (de TMDB). Si no hay, se aproxima:
+  // en la temporada actual, hasta donde voy y unos cuantos más.
+  const reales = item.temporadas?.length ? item.temporadas : null;
+  const actual = cap?.t ?? 1;
+  const temporadas = reales ? Math.max(reales.length, actual) : actual;
+  const episodiosDe = (t: number) => (reales ? reales[t - 1] ?? 0 : cap ? (terminado ? cap.e : Math.max(cap.e + 3, 8)) : 8);
+  // Hasta 5 filas, con la temporada en la que voy a la vista
+  const inicio = Math.max(1, Math.min(actual - 2, temporadas - 4));
+  const filas = Array.from({ length: Math.min(5, temporadas) }, (_, k) => inicio + k);
 
   return (
     <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#0b1b56, #071140)', color: '#e6ecff', fontFamily: 'var(--f-mono)', padding: '16px 20px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -358,8 +362,8 @@ function Guia({ item, numero }: { item: Item; numero: string }) {
       <span style={{ fontFamily: 'var(--f-titulo)', fontWeight: 700, fontSize: 22, lineHeight: 1, textTransform: 'uppercase' }}>{item.titulo}</span>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 2 }}>
         {filas.map((t) => {
-          const esActual = cap ? t === cap.t : t === 1;
-          const total = esActual ? episodiosActual : 0;
+          const esActual = t === actual;
+          const total = episodiosDe(t);
           return (
             <div key={t} style={{ display: 'grid', gridTemplateColumns: '28px 1fr', alignItems: 'center', gap: 6 }}>
               <span style={{ fontSize: 10, fontWeight: 700, color: '#9fb2ff' }}>T{t}</span>
@@ -385,8 +389,8 @@ function Guia({ item, numero }: { item: Item; numero: string }) {
                   })}
                 </div>
               ) : (
-                <div style={{ height: 16, borderRadius: 2, background: t < (cap?.t ?? 1) ? '#3a6bff' : 'rgba(255,255,255,0.08)', fontSize: 8, display: 'flex', alignItems: 'center', paddingLeft: 6 }}>
-                  {t < (cap?.t ?? 1) ? 'VISTA COMPLETA' : ''}
+                <div style={{ height: 16, borderRadius: 2, background: t < actual ? '#3a6bff' : 'rgba(255,255,255,0.08)', color: t < actual ? '#fff' : '#8b97c4', fontSize: 8, display: 'flex', alignItems: 'center', paddingLeft: 6 }}>
+                  {t < actual ? `VISTA COMPLETA${total ? ` · ${total} EPS` : ''}` : total ? `${total} EPISODIOS` : ''}
                 </div>
               )}
             </div>

@@ -278,7 +278,7 @@ export async function detalleTmdb(id: string, tipo: 'movie' | 'serie'): Promise<
     tmdb<ProveedoresTmdb>(`/${clase}/${id}/watch/providers`),
   ]);
   const mx = prov.results.MX;
-  const tambienEn = [...new Set([...(mx?.flatrate ?? []), ...(mx?.rent ?? []), ...(mx?.buy ?? [])].map((p) => p.provider_name))].slice(0, 5);
+  const tambienEn = [...new Set([...(mx?.flatrate ?? []), ...(mx?.rent ?? []), ...(mx?.buy ?? [])].map((p) => p.provider_name.replace(/ (Standard|Basic|Premium)? ?with Ads$| Amazon Channel$| Apple TV Channel$/i, '').replace(/ Standard$/, '').trim()))].slice(0, 5);
   const autor = tipo === 'movie'
     ? info.credits?.crew.filter((c) => c.job === 'Director').map((c) => c.name).slice(0, 2).join(', ')
     : info.created_by?.map((c) => c.name).slice(0, 2).join(', ');

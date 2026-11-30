@@ -6,7 +6,7 @@
     "autor": "Joaquim Dos Santos y otros",
     "anio": 2023,
     "estrellas": 5,
-    "color": "#E2463A",
+    "color": "#2E0C0E",
     "tinta": "#FFFFFF",
     "estado": "Terminado",
     "opinion": "La animación cambia de estilo con cada universo y nunca se siente revuelta.",
@@ -17,8 +17,13 @@
     "donde": "Cine",
     "fecha": "2023-06-02",
     "tambienEn": [
-      "JustWatch"
-    ]
+      "Netflix",
+      "Apple TV Store",
+      "Amazon Video",
+      "Claro video"
+    ],
+    "portada": "https://image.tmdb.org/t/p/w500/rXhgHQmtjTIQOEDU8E2TbUFMjWM.jpg",
+    "enlace": "https://www.themoviedb.org/movie/569094"
   },
   {
     "id": "movie-coco",
@@ -27,8 +32,8 @@
     "autor": "Lee Unkrich",
     "anio": 2017,
     "estrellas": 5,
-    "color": "#F2A541",
-    "tinta": "#1A1410",
+    "color": "#2D110E",
+    "tinta": "#FFFFFF",
     "estado": "Terminado",
     "opinion": "La escena final con la abuelita me hizo llorar, como a todos.",
     "anioArchivo": 2021,
@@ -38,9 +43,10 @@
     "donde": "Disney+",
     "fecha": "2021-11-01",
     "tambienEn": [
-      "Disney+",
-      "JustWatch"
-    ]
+      "Disney Plus"
+    ],
+    "portada": "https://image.tmdb.org/t/p/w500/oburjHqzOrTtDLYbLunKLwUHhk1.jpg",
+    "enlace": "https://www.themoviedb.org/movie/354912"
   },
   {
     "id": "movie-interstellar",
@@ -49,8 +55,8 @@
     "autor": "Christopher Nolan",
     "anio": 2014,
     "estrellas": 4,
-    "color": "#2E3A59",
-    "tinta": "#FFFFFF",
+    "color": "#C7D4D8",
+    "tinta": "#1A1410",
     "estado": "Terminado",
     "opinion": "El planeta de agua me dejó con ansiedad. La música hace la mitad del trabajo.",
     "anioArchivo": 2022,
@@ -60,8 +66,14 @@
     "donde": "Blu-ray físico",
     "fecha": "2022-08-18",
     "tambienEn": [
-      "JustWatch"
-    ]
+      "Amazon Prime Video",
+      "HBO Max",
+      "Apple TV Store",
+      "Amazon Video",
+      "Claro video"
+    ],
+    "portada": "https://image.tmdb.org/t/p/w500/oBvINgU5r10WHvG6VSopCOlWtJP.jpg",
+    "enlace": "https://www.themoviedb.org/movie/157336"
   },
   {
     "id": "movie-pulp-fiction",
@@ -70,8 +82,8 @@
     "autor": "Quentin Tarantino",
     "anio": 1994,
     "estrellas": 4,
-    "color": "#F4D35E",
-    "tinta": "#1A1410",
+    "color": "#D43138",
+    "tinta": "#FFFFFF",
     "estado": "Terminado",
     "opinion": "Los diálogos son lo mejor; el orden revuelto de la historia sí funciona.",
     "anioArchivo": 2024,
@@ -81,8 +93,12 @@
     "donde": "Prime Video",
     "fecha": "2024-02-09",
     "tambienEn": [
-      "JustWatch"
-    ]
+      "Apple TV Store",
+      "Amazon Video",
+      "Claro video"
+    ],
+    "portada": "https://image.tmdb.org/t/p/w500/sjb1KYPp57GhG96Sc6WJDddP3f7.jpg",
+    "enlace": "https://www.themoviedb.org/movie/680"
   },
   {
     "id": "serie-arcane",
@@ -91,7 +107,7 @@
     "autor": "Fortiche",
     "anio": 2021,
     "estrellas": 5,
-    "color": "#3BA99C",
+    "color": "#0C0F2D",
     "tinta": "#FFFFFF",
     "estado": "Terminado",
     "opinion": "La animación parece pintura en movimiento. Vi y Jinx cargan todo.",
@@ -103,6 +119,12 @@
     "fecha": "2024-11-23",
     "tambienEn": [
       "Netflix"
+    ],
+    "portada": "https://image.tmdb.org/t/p/w500/87C0wecB8bHb1PsrKBI4kJiEkgV.jpg",
+    "enlace": "https://www.themoviedb.org/tv/94605",
+    "temporadas": [
+      9,
+      9
     ]
   },
   {
@@ -112,7 +134,7 @@
     "autor": "Vince Gilligan",
     "anio": 2008,
     "estrellas": 5,
-    "color": "#5A7D2B",
+    "color": "#2B2E13",
     "tinta": "#FFFFFF",
     "estado": "Terminado",
     "opinion": "Ver cómo Walter cambia poco a poco es lo que la hace enorme.",
@@ -123,7 +145,17 @@
     "donde": "Netflix",
     "fecha": "2022-05-14",
     "tambienEn": [
-      "Netflix"
+      "Netflix",
+      "Amazon Video"
+    ],
+    "portada": "https://image.tmdb.org/t/p/w500/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg",
+    "enlace": "https://www.themoviedb.org/tv/1396",
+    "temporadas": [
+      7,
+      13,
+      13,
+      13,
+      16
     ]
   },
   {
@@ -133,7 +165,7 @@
     "autor": "Baran bo Odar y Jantje Friese",
     "anio": 2017,
     "estrellas": 4,
-    "color": "#4A4E69",
+    "color": "#534A30",
     "tinta": "#FFFFFF",
     "estado": "En progreso",
     "opinion": "Necesito una libreta para entender quién es quién.",
@@ -145,6 +177,13 @@
     "fecha": "",
     "tambienEn": [
       "Netflix"
+    ],
+    "portada": "https://image.tmdb.org/t/p/w500/gw8ZlIXEg6SIx3FgMEQqmBkPYKV.jpg",
+    "enlace": "https://www.themoviedb.org/tv/70523",
+    "temporadas": [
+      10,
+      8,
+      8
     ]
   },
   {
