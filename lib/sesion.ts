@@ -58,6 +58,48 @@ export async function mandarEnlace(correo: string): Promise<string | null> {
   return error ? error.message : null;
 }
 
+/** Mensajes de Supabase en español */
+function traducir(m: string): string {
+  if (/invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos. Si siempre entraste con enlace, todavía no tienes contraseña: entra con el enlace y ponla en Cuenta.';
+  if (/email not confirmed/i.test(m)) return 'Todavía no confirmas tu correo. Abre el correo que te mandé y luego vuelve a entrar aquí.';
+  if (/rate|limit|security purposes/i.test(m)) return 'Ya se mandaron varios correos. Espera unos minutos y vuelve a intentar.';
+  if (/at least|weak|short/i.test(m)) return 'La contraseña es muy corta: usa al menos 8 letras o números.';
+  if (/different from the old/i.test(m)) return 'Esa ya es tu contraseña.';
+  return m;
+}
+
+/** A dónde regresa un enlace del correo */
+const regreso = () => window.location.origin + '/cuenta';
+
+/** Entrar con correo y contraseña (funciona dentro de la app instalada del iPhone) */
+export async function entrarConClave(correo: string, clave: string): Promise<string | null> {
+  const { error } = await supabase().auth.signInWithPassword({ email: correo.trim(), password: clave });
+  return error ? traducir(error.message) : null;
+}
+
+/** Crea la cuenta con contraseña. 'confirmar' = le llegó un correo para confirmar antes de entrar. */
+export async function crearConClave(correo: string, clave: string): Promise<{ error: string | null; confirmar: boolean }> {
+  if (clave.length < 8) return { error: 'Usa al menos 8 letras o números.', confirmar: false };
+  const { data, error } = await supabase().auth.signUp({ email: correo.trim(), password: clave, options: { emailRedirectTo: regreso() } });
+  if (error) return { error: traducir(error.message), confirmar: false };
+  // Si el correo ya tenía cuenta, Supabase no avisa: regresa un usuario sin identidades
+  if (data.user && !data.user.identities?.length) return { error: 'Ese correo ya tiene cuenta. Entra con tu contraseña o con el enlace al correo.', confirmar: false };
+  return { error: null, confirmar: !data.session };
+}
+
+/** Pone o cambia la contraseña de la cuenta con sesión */
+export async function ponerClave(clave: string): Promise<string | null> {
+  if (clave.length < 8) return 'Usa al menos 8 letras o números.';
+  const { error } = await supabase().auth.updateUser({ password: clave });
+  return error ? traducir(error.message) : null;
+}
+
+/** Manda el correo para entrar y poner una contraseña nueva */
+export async function recuperarClave(correo: string): Promise<string | null> {
+  const { error } = await supabase().auth.resetPasswordForEmail(correo.trim(), { redirectTo: regreso() });
+  return error ? traducir(error.message) : null;
+}
+
 export async function salir() {
   await supabase().auth.signOut();
 }

@@ -318,6 +318,8 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
           )}
         </div>
         {agregando && <FormularioAgregar key={editando?.id ?? 'nueva'} tipoInicial={tipoFormulario} inicial={editando ?? undefined} onCerrar={cerrarFormulario} onGuardar={guardar} />}
+        <BarraMovil actual="estante" onAgregar={puedeEditar ? abrirFormulario : undefined} onCuenta={() => setEntrando(true)} />
+        {entrando && <Entrar sesion={sesion} onCerrar={() => setEntrando(false)} />}
       </div>
     );
   }
