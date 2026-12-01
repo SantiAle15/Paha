@@ -6,7 +6,7 @@ import {
 } from 'motion/react';
 import { CONSOLAS } from '@/lib/catalogo';
 import { matiz, type Item } from '@/lib/items';
-import { useCarrusel } from '@/lib/useCarrusel';
+import { useCarrusel, useLugares } from '@/lib/useCarrusel';
 import type { ConsolaId } from '@/lib/tipos';
 import type { PropsAparato } from './tipos';
 import { Arte } from './Arte';
@@ -27,6 +27,8 @@ const K = 0.48;
 /** Medida base de las caras: se escalan a la medida real con transform */
 const B = 100;
 /** Vista recortada para el cel */
+/** Lugares del carrusel: con más juegos, los de atrás se van cambiando (no crece) */
+const MAX_LUGARES = 8;
 const COMPACTO_HASTA = 520;
 const VW_COMPACTO = 470;
 
@@ -50,7 +52,7 @@ const colorLed = (it: Item) => consola(it).led ?? matiz(it.color, 0.3);
 export default function Vitrina({ items, index, onChange, onOpen, onSeccion, activo = true }: PropsAparato) {
   const reducir = useReducedMotion() ?? false;
   const n = items.length;
-  const lugares = Math.max(n, 7);
+  const lugares = Math.min(Math.max(n, 7), MAX_LUGARES);
   const paso = 360 / lugares;
   const loop = n >= 7;
   // Radio para que las cajas más anchas no se encimen
@@ -112,6 +114,7 @@ export default function Vitrina({ items, index, onChange, onOpen, onSeccion, act
   });
 
   const giro = useTransform(() => -pos.get() * paso);
+  const enAro = useLugares(pos, n, lugares);
 
   // ---------- Escala responsiva ----------
   const marco = useRef<HTMLDivElement>(null);
@@ -184,17 +187,17 @@ export default function Vitrina({ items, index, onChange, onOpen, onSeccion, act
                       boxShadow: 'inset 0 0 0 4px #33363d, inset 0 0 30px rgba(0,0,0,0.6)',
                     }}
                   />
-                  {Array.from({ length: lugares }, (_, k) => items[k] && (
+                  {enAro.map(({ j, i }) => items[i] && (
                     <Lugar
-                      key={items[k].id}
-                      item={items[k]}
-                      k={k}
+                      key={items[i].id}
+                      item={items[i]}
+                      k={j}
                       paso={paso}
                       radio={radio}
                       pos={pos}
-                      oculto={fuera && k === index}
+                      oculto={fuera && i === index}
                       reducir={reducir}
-                      onClick={() => (k === index ? alternar() : irA(k))}
+                      onClick={() => (i === index ? alternar() : irA(i))}
                     />
                   ))}
                 </motion.div>

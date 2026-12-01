@@ -73,3 +73,6 @@ Se ha probado con `puppeteer-core` usando el Chrome instalado (`C:/Program Files
 ### Recordar la cuenta (1 dic 2026)
 - `app/api/sesion/route.ts`: cookies httpOnly del servidor (`paha-llave` = refresh token, solo en `/api/sesion`; `paha-usuario` en `/`), 400 días. `useSesion` manda la llave cada vez que cambia (`recordar`) y, si el navegador perdió la sesión (Safari borra el almacenamiento tras días sin abrir), la recupera con `PUT /api/sesion` (`recuperar`). `salir()` las borra. Probado: sin localStorage se recupera dos veces seguidas.
 - La app del iPhone y Safari no comparten sesión ni cookies: hay que entrar una vez en cada uno (en la app, con contraseña).
+
+### Aros de tamaño fijo (1 dic 2026)
+- La vitrina (juegos) y el exhibidor (manga) ponían un lugar por reseña, así que crecían con cada una. Ahora tienen tope (`MAX_LUGARES = 8` en `Vitrina.tsx`, `MAX_CARAS = 29` en `Exhibidor.tsx`, el tamaño que le gustó al usuario) y `useLugares` (`lib/useCarrusel.ts`) pinta solo los más cercanos a la posición; los de atrás se cambian al girar.

@@ -217,3 +217,25 @@ export function useCarrusel({ count, index, onChange, onOpen, onSeccion, loop = 
 
   return { pos, tactil, irA, scroll: { ref, onScroll } };
 }
+
+/**
+ * Lugares de un aro con tamaño fijo. Si hay más elementos que lugares, solo se pintan los
+ * `lugares` más cercanos a la posición actual (los de atrás se van cambiando al girar), así el
+ * aro no crece con cada reseña nueva. `j` es la posición en el aro (sin envolver, va con `pos`)
+ * e `i` el elemento que va ahí (puede ser >= n si sobran lugares).
+ */
+export function useLugares(pos: MotionValue<number>, n: number, lugares: number): { j: number; i: number }[] {
+  const ventana = n > lugares;
+  const [centro, setCentro] = useState(() => Math.round(pos.get()));
+  useEffect(() => {
+    if (!ventana) return;
+    setCentro(Math.round(pos.get()));
+    return pos.on('change', (v) => setCentro(Math.round(v)));
+  }, [pos, ventana]);
+  if (!ventana) return Array.from({ length: lugares }, (_, k) => ({ j: k, i: k }));
+  const desde = centro - Math.floor((lugares - 1) / 2);
+  return Array.from({ length: lugares }, (_, k) => {
+    const j = desde + k;
+    return { j, i: ((j % n) + n) % n };
+  });
+}

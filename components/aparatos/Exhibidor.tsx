@@ -6,7 +6,7 @@ import {
 } from 'motion/react';
 import { COLOR_ESTADO } from '@/lib/catalogo';
 import { matiz, type Item } from '@/lib/items';
-import { useCarrusel } from '@/lib/useCarrusel';
+import { useCarrusel, useLugares } from '@/lib/useCarrusel';
 import type { PropsAparato } from './tipos';
 import { Arte } from './Arte';
 
@@ -28,6 +28,8 @@ const CAM_X = -8;
 const LW = 176;
 const LH = 256;
 /** Vista recortada para el cel: sin los lados vacíos y con la fila de abajo completa */
+/** Caras del exhibidor: con más tomos, las de atrás se van cambiando (no crece) */
+const MAX_CARAS = 29;
 const COMPACTO_HASTA = 520;
 const VW_COMPACTO = 384;
 const H_COMPACTO = 556;
@@ -40,7 +42,7 @@ const alDia = (it: Item) => /al d[ií]a/i.test(it.cap) || /al d[ií]a/i.test(it.
 export default function Exhibidor({ items, index, onChange, onOpen, onSeccion, activo = true }: PropsAparato) {
   const reducir = useReducedMotion() ?? false;
   const n = items.length;
-  const caras = Math.max(n, 6);
+  const caras = Math.min(Math.max(n, 6), MAX_CARAS);
   const paso = 360 / caras;
   const loop = n >= 6;
   // Radio para que las casillas cierren el polígono
@@ -92,6 +94,7 @@ export default function Exhibidor({ items, index, onChange, onOpen, onSeccion, a
   // ---------- Física del exhibidor ----------
   const velocidad = useVelocity(pos);
   const giro = useTransform(() => -pos.get() * paso);
+  const enAro = useLugares(pos, n, caras);
   // Los tomos colgados se mecen como péndulos: se quedan atrás al girar y luego se calman
   const empuje = useTransform(() => (reducir ? 0 : Math.max(-16, Math.min(16, velocidad.get() * 7))));
   const mecer = [
@@ -185,21 +188,21 @@ export default function Exhibidor({ items, index, onChange, onOpen, onSeccion, a
               {/* Columna central */}
               <div aria-hidden style={{ position: 'absolute', left: CX - 9, top: 70, width: 18, height: 440, background: 'linear-gradient(90deg, #5d636a, #e3e7ea 40%, #8b9096 70%, #43484e)' }} />
               <motion.div style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, transformStyle: 'preserve-3d', rotateY: giro, transformOrigin: `${CX}px 0` }}>
-                {Array.from({ length: caras }, (_, k) => (
+                {enAro.map(({ j, i }) => (
                   <Cara
-                    key={items[k]?.id ?? `vacia-${k}`}
-                    item={items[k]}
-                    k={k}
+                    key={items[i]?.id ?? `vacia-${j}`}
+                    item={items[i]}
+                    k={j}
                     paso={paso}
                     radio={radio}
                     pos={pos}
                     mecer={mecer}
-                    oculto={fuera && k === index}
-                    activo={k === index}
+                    oculto={fuera && i === index}
+                    activo={i === index}
                     onClick={() => {
-                      if (!items[k]) return;
-                      if (k === index) alternar();
-                      else irA(k);
+                      if (!items[i]) return;
+                      if (i === index) alternar();
+                      else irA(i);
                     }}
                   />
                 ))}
