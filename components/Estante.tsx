@@ -300,6 +300,13 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
   // ---------- Selección actual ----------
   const cur = items.find((x) => x.id === nav.sel) || items[0];
 
+  // Portada (/) con la sesión abierta pero sin la cookie todavía: a mi archivo
+  const esPortada = hayBaseDeDatos && !perfil;
+  const miUsuario = sesion.perfil?.usuario;
+  useEffect(() => {
+    if (esPortada && miUsuario) window.location.replace(`/@${miUsuario}${window.location.search}`);
+  }, [esPortada, miUsuario]);
+
   if (!cur) {
     const nombre = perfil ? `@${perfil.usuario}` : 'Este archivo';
     return (
@@ -307,10 +314,17 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
         <span style={{ fontFamily: T_TITULO, fontWeight: 700, fontSize: 34, letterSpacing: 2 }}>PAHA</span>
         {perfil && <span style={{ fontSize: 13, color: '#CFC3B0', marginTop: -10 }}>@{perfil.usuario}</span>}
         <p style={{ margin: 0, fontFamily: T_TEXTO, fontSize: 15, color: '#C9BCA8', maxWidth: 360, lineHeight: 1.5 }}>
-          {puedeEditar ? 'Tu archivo está vacío. Agrega tu primera reseña: una película, un disco, un libro, un juego…' : `${nombre} todavía no tiene reseñas.`}
+          {esPortada
+            ? (sesion.cargando || miUsuario ? 'Abriendo tu archivo…' : 'Tu archivo de reseñas de películas, series, libros, juegos, manga y música. Entra para empezar el tuyo o busca el de alguien más.')
+            : puedeEditar ? 'Tu archivo está vacío. Agrega tu primera reseña: una película, un disco, un libro, un juego…' : `${nombre} todavía no tiene reseñas.`}
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {hayBaseDeDatos && <a href="/archivos" style={{ display: 'flex', alignItems: 'center', height: 40, padding: '0 16px', borderRadius: 999, border: '1px solid rgba(255,255,255,0.25)', color: '#F3EADB', fontSize: 11, textDecoration: 'none' }}>VER OTROS ARCHIVOS</a>}
+          {esPortada && !sesion.cargando && !miUsuario && (
+            <button type="button" onClick={() => setEntrando(true)} style={{ height: 40, padding: '0 18px', borderRadius: 999, border: 'none', background: '#F3EADB', color: '#2A2520', fontFamily: T_MONO, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+              {sesion.sesion ? 'CREAR MI ARCHIVO' : 'ENTRAR O CREAR CUENTA'}
+            </button>
+          )}
+          {hayBaseDeDatos && <a href="/archivos" style={{ display: 'flex', alignItems: 'center', height: 40, padding: '0 16px', borderRadius: 999, border: '1px solid rgba(255,255,255,0.25)', color: '#F3EADB', fontSize: 11, textDecoration: 'none' }}>{esPortada ? 'BUSCAR ARCHIVOS' : 'VER OTROS ARCHIVOS'}</a>}
           {puedeEditar && (
             <button type="button" onClick={abrirFormulario} style={{ height: 40, padding: '0 18px', borderRadius: 999, border: 'none', background: '#F3EADB', color: '#2A2520', fontFamily: T_MONO, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
               + AGREGAR

@@ -118,6 +118,8 @@ export const USUARIO_VALIDO = /^[A-Za-z0-9_]{3,20}$/;
 
 /** El archivo que abre la página principal */
 export const USUARIO_PORTADA = 'Sag0';
+/** Cookie con mi @usuario: la portada (/) me lleva directo a mi archivo */
+export const COOKIE_USUARIO = 'paha-usuario';
 
 const delServidor = () => createClient(URL_SB, CLAVE_SB, { auth: { persistSession: false, autoRefreshToken: false } });
 

@@ -37,16 +37,49 @@ export function useSesion(): EstadoSesion {
         sb.from('perfiles').select('id, usuario, nombre').eq('id', sesion.user.id).maybeSingle(),
         sb.from('duenos').select('user_id').eq('user_id', sesion.user.id).maybeSingle(),
       ]);
+      recordar(sesion, (perfil as Perfil | null)?.usuario ?? null);
       if (vivo) setEstado({ sesion, perfil: (perfil as Perfil | null) ?? null, esModerador: Boolean(mod), cargando: false });
     };
 
-    sb.auth.getSession().then(({ data }) => revisar(data.session));
+    sb.auth.getSession().then(async ({ data }) => {
+      // Si el navegador olvidó la sesión, se recupera de la cookie del servidor
+      revisar(data.session ?? (await recuperar()));
+    });
     // Llamar a Supabase dentro del callback puede trabarse: se difiere un tick
     const { data: sub } = sb.auth.onAuthStateChange((_evento, sesion) => { setTimeout(() => revisar(sesion), 0); });
     return () => { vivo = false; sub.subscription.unsubscribe(); };
   }, [vuelta]);
 
   return { ...estado, recargar };
+}
+
+// ---------- Recordar la cuenta (cookie del servidor, ver app/api/sesion) ----------
+
+let ultimaLlave: string | null = null;
+
+/** Guarda en la cookie la llave para renovar la sesión (solo si cambió) */
+function recordar(sesion: Session, usuario: string | null) {
+  const clave = `${sesion.refresh_token}|${usuario ?? ''}`;
+  if (clave === ultimaLlave) return;
+  ultimaLlave = clave;
+  fetch('/api/sesion', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: sesion.refresh_token, usuario }),
+  }).catch(() => { ultimaLlave = null; });
+}
+
+/** Si el navegador no tiene sesión, intenta recuperarla con la cookie */
+async function recuperar(): Promise<Session | null> {
+  try {
+    const r = await fetch('/api/sesion', { method: 'PUT' });
+    const { sesion } = (await r.json()) as { sesion: { access_token: string; refresh_token: string } | null };
+    if (!sesion) return null;
+    const { data } = await supabase().auth.setSession(sesion);
+    return data.session;
+  } catch {
+    return null;
+  }
 }
 
 /** Manda el enlace para entrar sin contraseña */
@@ -101,6 +134,8 @@ export async function recuperarClave(correo: string): Promise<string | null> {
 }
 
 export async function salir() {
+  ultimaLlave = null;
+  await fetch('/api/sesion', { method: 'DELETE' }).catch(() => {});
   await supabase().auth.signOut();
 }
 
