@@ -64,3 +64,8 @@ Se ha probado con `puppeteer-core` usando el Chrome instalado (`C:/Program Files
 - Tocadiscos: con el disco puesto, tocar la funda la trae al frente para ver la portada; tocar el disco pausa/sigue. En el cel el audio va sin Web Audio (en iPhone lo silenciaba) y se desbloquea con un silencio dentro del toque (`SILENCIO`; su `ended` se ignora).
 - Fichero: portada más grande en el frente y también en el reverso; la ficha sacada se voltea al tocarla y solo se guarda al tocar afuera.
 - Proyector: sin cuenta regresiva.
+
+### Cel y Notion (1 dic 2026)
+- En el cel (≤ 760 px) hay barra de pestañas fija abajo (`components/BarraMovil.tsx`): Estante, Buscar (`/archivos`, con buscador por @usuario en `components/ListaArchivos.tsx`, sin sesión), + Agregar (en mi archivo abre el formulario; desde otra página va a `/@yo?agregar=1`) y Cuenta (`/cuenta`, `components/Cuenta.tsx` = `Entrar` con `pagina`). Los botones del encabezado con clase `solo-compu` se esconden en el cel; EDITAR/BORRAR quedan solo con ícono (`texto-boton`).
+- Pendiente con Resend: en iPhone la app instalada no comparte sesión con Safari, así que el enlace mágico no sirve ahí. Con SMTP propio se podrá poner `{{ .Token }}` (8 dígitos) en las plantillas y pedir el código en `Entrar` (`verifyOtp`). Supabase no deja editar plantillas sin SMTP propio.
+- 38 reseñas importadas de la página pública de Notion "LIFE" (fotos de Notion subidas a `portadas/<id de Sag0>/notion-*.jpg`).

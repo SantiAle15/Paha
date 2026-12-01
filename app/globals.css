@@ -130,3 +130,24 @@ html { -webkit-tap-highlight-color: transparent; }
     background: rgba(30, 26, 22, 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   }
 }
+
+/* Barra de pestañas de abajo: solo en el cel */
+.barra-movil, .barra-movil-espacio { display: none; }
+@media (max-width: 760px) {
+  .solo-compu { display: none !important; }
+  .texto-boton { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .barra-movil-espacio { display: block; height: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .barra-movil {
+    display: flex; justify-content: space-around; align-items: center;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    height: 60px; padding: 0 8px env(safe-area-inset-bottom, 0px);
+    background: rgba(30, 26, 22, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .barra-movil-boton {
+    display: flex; align-items: center; justify-content: center; width: 56px; height: 44px; border-radius: 14px;
+    border: none; background: none; color: #A99A86; cursor: pointer; text-decoration: none;
+  }
+  .barra-movil-boton[aria-current='page'] { color: #F3EADB; background: rgba(243, 234, 219, 0.12); }
+  .barra-movil-agregar { background: #F3EADB; color: #2A2520; width: 52px; border-radius: 16px; }
+}

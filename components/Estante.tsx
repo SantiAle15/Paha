@@ -18,6 +18,7 @@ import { Arte } from './aparatos/Arte';
 import FormularioAgregar, { type FormularioDatos } from './FormularioAgregar';
 import Entrar from './Entrar';
 import Comentarios from './Comentarios';
+import BarraMovil from './BarraMovil';
 import { useSeguir, useSocial } from '@/lib/social';
 import { hayBaseDeDatos, type Perfil } from '@/lib/supabase';
 import { actualizarResena, borrarResena, guardarResena, leerMisPrivadas, useSesion } from '@/lib/sesion';
@@ -201,6 +202,18 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
     setEditando(null);
     setAgregando(true);
   };
+
+  // La pestaña Agregar desde otra página llega con ?agregar=1
+  const abrirRef = useRef(abrirFormulario);
+  abrirRef.current = abrirFormulario;
+  useEffect(() => {
+    if (!esMio) return;
+    const u = new URL(window.location.href);
+    if (u.searchParams.get('agregar') !== '1') return;
+    u.searchParams.delete('agregar');
+    window.history.replaceState(null, '', u.pathname + u.search);
+    abrirRef.current();
+  }, [esMio]);
 
   const cerrarFormulario = () => {
     setAgregando(false);
@@ -444,22 +457,22 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
             </svg>
           </button>
           {hayBaseDeDatos && (
-            <a href="/archivos" style={{ ...botonContorno, textDecoration: 'none' }} title="Ver los archivos de otras personas">ARCHIVOS</a>
+            <a href="/archivos" className="solo-compu" style={{ ...botonContorno, textDecoration: 'none' }} title="Ver los archivos de otras personas">ARCHIVOS</a>
           )}
           {hayBaseDeDatos && sesion.sesion && sesion.perfil && (
-            <button type="button" onClick={() => setEntrando(true)} style={botonContorno} title={sesion.sesion.user.email ?? ''}>
+            <button type="button" className="solo-compu" onClick={() => setEntrando(true)} style={botonContorno} title={sesion.sesion.user.email ?? ''}>
               @{sesion.perfil.usuario}
             </button>
           )}
           {puedeEditar ? (
-            <button type="button" onClick={abrirFormulario} style={botonPrincipal}>
+            <button type="button" className="solo-compu" onClick={abrirFormulario} style={botonPrincipal}>
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 V11 M1 6 H11" stroke="#2A2520" strokeWidth="2" strokeLinecap="round" /></svg>
               AGREGAR
             </button>
           ) : sesion.perfil ? (
-            <a href={`/@${sesion.perfil.usuario}`} style={{ ...botonPrincipal, textDecoration: 'none' }}>MI ARCHIVO</a>
+            <a href={`/@${sesion.perfil.usuario}`} className="solo-compu" style={{ ...botonPrincipal, textDecoration: 'none' }}>MI ARCHIVO</a>
           ) : (
-            <button type="button" onClick={() => setEntrando(true)} style={botonPrincipal}>
+            <button type="button" className="solo-compu" onClick={() => setEntrando(true)} style={botonPrincipal}>
               {sesion.sesion ? 'CREAR MI ARCHIVO' : 'ENTRAR'}
             </button>
           )}
@@ -520,13 +533,13 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
                 </>
               ) : (
                 <>
-                  <button type="button" onClick={() => editar(cur)} style={botonChico}>
-                    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 L2.6 7.6 L8.6 1.6 L10.4 3.4 L4.4 9.4 Z" fill="none" stroke="#F3EADB" strokeWidth="1.3" strokeLinejoin="round" /></svg>
-                    EDITAR
+                  <button type="button" onClick={() => editar(cur)} aria-label="Editar reseña" style={botonChico}>
+                    <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 L2.6 7.6 L8.6 1.6 L10.4 3.4 L4.4 9.4 Z" fill="none" stroke="#F3EADB" strokeWidth="1.3" strokeLinejoin="round" /></svg>
+                    <span className="texto-boton">EDITAR</span>
                   </button>
-                  <button type="button" onClick={() => setConfirmarBorrar(cur.id)} style={botonChico}>
-                    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3 H10 M4.5 3 V1.8 H7.5 V3 M3 3 L3.6 10.4 H8.4 L9 3" fill="none" stroke="#F3EADB" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" /></svg>
-                    BORRAR
+                  <button type="button" onClick={() => setConfirmarBorrar(cur.id)} aria-label="Borrar reseña" style={botonChico}>
+                    <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3 H10 M4.5 3 V1.8 H7.5 V3 M3 3 L3.6 10.4 H8.4 L9 3" fill="none" stroke="#F3EADB" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" /></svg>
+                    <span className="texto-boton">BORRAR</span>
                   </button>
                 </>
               )}
@@ -716,6 +729,7 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
       </div>
 
       {agregando && <FormularioAgregar key={editando?.id ?? 'nueva'} tipoInicial={tipoFormulario} inicial={editando ?? undefined} onCerrar={cerrarFormulario} onGuardar={guardar} />}
+      <BarraMovil actual="estante" onAgregar={puedeEditar ? abrirFormulario : undefined} onCuenta={() => setEntrando(true)} />
       {entrando && <Entrar sesion={sesion} onCerrar={() => { setEntrando(false); enfocar(); }} />}
       {comentando && items.find((x) => x.id === comentando) && (
         <Comentarios

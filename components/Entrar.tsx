@@ -6,6 +6,8 @@ import { crearPerfil, mandarEnlace, salir, type EstadoSesion } from '@/lib/sesio
 interface Props {
   sesion: EstadoSesion;
   onCerrar: () => void;
+  /** Como página (pestaña Cuenta) en vez de ventana encima */
+  pagina?: boolean;
 }
 
 const texto = { fontFamily: 'var(--f-texto)', fontSize: 14, lineHeight: 1.5, color: '#E8DDCB', margin: 0 } as const;
@@ -20,7 +22,7 @@ const entradaEstilo = {
 } as const;
 
 /** Entrar con un enlace al correo (sin contraseña) y, la primera vez, elegir @usuario */
-export default function Entrar({ sesion, onCerrar }: Props) {
+export default function Entrar({ sesion, onCerrar, pagina = false }: Props) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar(); };
     window.addEventListener('keydown', esc);
@@ -29,7 +31,8 @@ export default function Entrar({ sesion, onCerrar }: Props) {
 
   let titulo = 'ENTRAR';
   let cuerpo: React.ReactNode;
-  if (!sesion.sesion) cuerpo = <PedirCorreo onCerrar={onCerrar} />;
+  if (sesion.cargando) cuerpo = <p style={{ ...texto, color: '#A99A86' }}>Cargando…</p>;
+  else if (!sesion.sesion) cuerpo = <PedirCorreo onCerrar={onCerrar} />;
   else if (!sesion.perfil) {
     titulo = 'TU ARCHIVO';
     cuerpo = <ElegirUsuario sesion={sesion} onCerrar={onCerrar} />;
@@ -46,6 +49,17 @@ export default function Entrar({ sesion, onCerrar }: Props) {
     );
   }
 
+  const tarjeta = (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      style={{ width: '100%', maxWidth: 380, background: '#2A2520', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 18, padding: 24, display: 'flex', flexDirection: 'column', gap: 14, color: '#F3EADB', boxSizing: 'border-box' }}
+    >
+      <span style={{ fontFamily: 'var(--f-titulo)', fontWeight: 700, fontSize: 24, letterSpacing: 1 }}>{titulo}</span>
+      {cuerpo}
+    </div>
+  );
+  if (pagina) return tarjeta;
+
   return (
     <div
       role="dialog"
@@ -54,13 +68,7 @@ export default function Entrar({ sesion, onCerrar }: Props) {
       onClick={onCerrar}
       style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(10,8,6,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 380, background: '#2A2520', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 18, padding: 24, display: 'flex', flexDirection: 'column', gap: 14, color: '#F3EADB' }}
-      >
-        <span style={{ fontFamily: 'var(--f-titulo)', fontWeight: 700, fontSize: 24, letterSpacing: 1 }}>{titulo}</span>
-        {cuerpo}
-      </div>
+      {tarjeta}
     </div>
   );
 }
