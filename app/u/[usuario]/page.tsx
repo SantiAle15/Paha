@@ -6,7 +6,7 @@ type Props = { params: Promise<{ usuario: string }>; searchParams: Promise<{ sec
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { usuario } = await params;
-  return { title: `@${decodeURIComponent(usuario)} · Archivo` };
+  return { title: `@${decodeURIComponent(usuario)} · Paha` };
 }
 
 export default async function Archivo({ params, searchParams }: Props) {

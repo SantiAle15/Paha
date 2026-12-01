@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { listarArchivos } from '@/lib/supabase';
 
-export const metadata: Metadata = { title: 'Archivos · Archivo·Sag0' };
+export const metadata: Metadata = { title: 'Archivos · Paha' };
 
 const proxy = (url: string) => (url.startsWith('/') ? url : `/api/portada?url=${encodeURIComponent(url)}`);
 

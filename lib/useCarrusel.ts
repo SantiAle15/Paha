@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { animate, useMotionValue, useReducedMotion, type AnimationPlaybackControls, type MotionValue } from 'motion/react';
 import { tic } from './sonido';
 
@@ -14,7 +14,7 @@ interface Opciones {
   onChange: (i: number) => void;
   /** Clic / Enter sobre el elemento activo */
   onOpen?: () => void;
-  /** Deslizar arriba/abajo en el cel: +1 sección siguiente, -1 anterior */
+  /** Sin uso por ahora: en el cel se cambia de sección con las pestañas de arriba (deslizar en vertical mueve la página) */
   onSeccion?: (dir: 1 | -1) => void;
   /** true si el aparato da la vuelta completa (del último se pasa al primero sin regresar) */
   loop?: boolean;
@@ -33,8 +33,6 @@ export interface Carrusel {
   scroll: {
     ref: (el: HTMLDivElement | null) => void;
     onScroll: () => void;
-    onTouchStart: (e: TouchEvent) => void;
-    onTouchEnd: (e: TouchEvent) => void;
   };
 }
 
@@ -50,7 +48,6 @@ export function useCarrusel({ count, index, onChange, onOpen, onSeccion, loop = 
   const reportado = useRef(index);
   const control = useRef<AnimationPlaybackControls | null>(null);
   const scrollEl = useRef<HTMLDivElement | null>(null);
-  const toque = useRef<{ x: number; y: number } | null>(null);
   const [tactil, setTactil] = useState(false);
 
   // Siempre las versiones más nuevas, sin volver a registrar listeners
@@ -218,22 +215,5 @@ export function useCarrusel({ count, index, onChange, onOpen, onSeccion, loop = 
     reportar(i);
   };
 
-  const onTouchStart = (e: TouchEvent) => {
-    const t = e.touches[0];
-    toque.current = { x: t.clientX, y: t.clientY };
-  };
-
-  const onTouchEnd = (e: TouchEvent) => {
-    const ini = toque.current;
-    toque.current = null;
-    const t = e.changedTouches[0];
-    if (!ini || !t) return;
-    const dx = t.clientX - ini.x;
-    const dy = t.clientY - ini.y;
-    if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-      cb.current.onSeccion?.(dy < 0 ? 1 : -1);
-    }
-  };
-
-  return { pos, tactil, irA, scroll: { ref, onScroll, onTouchStart, onTouchEnd } };
+  return { pos, tactil, irA, scroll: { ref, onScroll } };
 }

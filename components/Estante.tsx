@@ -86,6 +86,15 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
   const seccion = ORDEN[nav.shelf];
   const tieneAparato = CON_APARATO.includes(seccion);
 
+  // En el cel, la pestaña activa se recorre al centro de la barra
+  useEffect(() => {
+    const barra = document.querySelector<HTMLElement>('.pestanas-movil');
+    const activa = barra?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!barra || !activa || !barra.clientWidth) return;
+    barra.scrollTo({ left: activa.offsetLeft - (barra.clientWidth - activa.clientWidth) / 2, behavior: 'smooth' });
+  }, [nav.shelf]);
+
+
   useEffect(() => {
     rootRef.current?.focus({ preventScroll: true });
     setSonido(leerPreferenciaSonido());
@@ -271,7 +280,8 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
     const nombre = perfil ? `@${perfil.usuario}` : 'Este archivo';
     return (
       <div style={{ minHeight: '100vh', color: '#F3EADB', fontFamily: T_MONO, padding: 28, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-        <span style={{ fontFamily: T_TITULO, fontWeight: 700, fontSize: 34, letterSpacing: 1 }}>ARCHIVO·{(perfil?.usuario ?? 'Sag0').toUpperCase()}</span>
+        <span style={{ fontFamily: T_TITULO, fontWeight: 700, fontSize: 34, letterSpacing: 2 }}>PAHA</span>
+        {perfil && <span style={{ fontSize: 13, color: '#CFC3B0', marginTop: -10 }}>@{perfil.usuario}</span>}
         <p style={{ margin: 0, fontFamily: T_TEXTO, fontSize: 15, color: '#C9BCA8', maxWidth: 360, lineHeight: 1.5 }}>
           {puedeEditar ? 'Tu archivo está vacío. Agrega tu primera reseña: una película, un disco, un libro, un juego…' : `${nombre} todavía no tiene reseñas.`}
         </p>
@@ -313,6 +323,29 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
     display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 999,
     border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(18,14,11,0.35)', color: '#F3EADB', fontFamily: T_MONO, fontSize: 11, cursor: 'pointer',
   };
+  const pestanas = (clase: string) => (
+    <nav aria-label="Estantes" className={`${clase} sin-barra`}>
+      {ORDEN.map((t, n) => {
+        const activo = n === nav.shelf;
+        return (
+          <button
+            key={t}
+            onClick={() => irEstante(n)}
+            aria-pressed={activo}
+            style={{
+              height: 36, padding: '0 14px', borderRadius: 999, cursor: 'pointer', fontFamily: T_MONO, fontSize: 11,
+              fontWeight: 700, letterSpacing: 0.5, flex: 'none',
+              ...(activo
+                ? { background: '#F3EADB', color: '#2A2520', border: '1px solid #F3EADB' }
+                : { background: 'rgba(18,14,11,0.45)', color: '#F3EADB', border: '1px solid rgba(255,255,255,0.2)' }),
+            }}
+          >
+            {nombreEstante(n)}
+          </button>
+        );
+      })}
+    </nav>
+  );
   const campo = (v: string) => <span style={v ? valor : vacio}>{v || 'Vacío'}</span>;
 
   const radioObjeto = cur.tipo === 'book' ? '2px 6px 6px 2px'
@@ -336,7 +369,7 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
       onKeyDown={onKey}
       aria-label="Archivo de reseñas. Flechas arriba y abajo cambian de estante; izquierda y derecha recorren."
       style={{
-        position: 'relative', overflow: 'hidden', outline: 'none', minHeight: '100vh', background: '#1E1A16',
+        position: 'relative', overflow: 'clip', outline: 'none', minHeight: '100vh', background: '#1E1A16',
         color: '#F3EADB', fontFamily: T_MONO, display: 'flex', flexDirection: 'column', boxSizing: 'border-box',
       }}
     >
@@ -352,30 +385,11 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
 
       {/* ---------- Encabezado ---------- */}
       <header className="encabezado" style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <a href={perfil ? `/@${perfil.usuario}` : '/'} style={{ fontFamily: T_TITULO, fontWeight: 700, fontSize: 22, letterSpacing: 1, textDecoration: 'none', color: '#F3EADB' }}>
-          ARCHIVO·{(perfil?.usuario ?? 'Sag0').toUpperCase()}
+        <a href={perfil ? `/@${perfil.usuario}` : '/'} style={{ display: 'flex', alignItems: 'baseline', gap: 10, textDecoration: 'none', color: '#F3EADB' }}>
+          <span style={{ fontFamily: T_TITULO, fontWeight: 700, fontSize: 24, letterSpacing: 2 }}>PAHA</span>
+          {perfil && <span style={{ fontFamily: T_MONO, fontSize: 12, color: '#CFC3B0' }}>@{perfil.usuario}</span>}
         </a>
-        <nav aria-label="Estantes" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {ORDEN.map((t, n) => {
-            const activo = n === nav.shelf;
-            return (
-              <button
-                key={t}
-                onClick={() => irEstante(n)}
-                aria-pressed={activo}
-                style={{
-                  height: 36, padding: '0 14px', borderRadius: 999, cursor: 'pointer', fontFamily: T_MONO, fontSize: 11,
-                  fontWeight: 700, letterSpacing: 0.5,
-                  ...(activo
-                    ? { background: '#F3EADB', color: '#2A2520', border: '1px solid #F3EADB' }
-                    : { background: 'rgba(18,14,11,0.45)', color: '#F3EADB', border: '1px solid rgba(255,255,255,0.2)' }),
-                }}
-              >
-                {nombreEstante(n)}
-              </button>
-            );
-          })}
-        </nav>
+        {pestanas('pestanas')}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span style={{ fontSize: 12, letterSpacing: 1 }}>{items.length} RESEÑAS</span>
           <button
@@ -418,6 +432,8 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
           )}
         </div>
       </header>
+      {/* En el cel las pestañas se quedan pegadas arriba al bajar por la página */}
+      {pestanas('pestanas-movil')}
 
       {/* ---------- Reseña · portada · estado ---------- */}
       <main className="escena">

@@ -4,8 +4,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Archivo·Sag0',
-    short_name: 'Archivo',
+    name: 'Paha',
+    short_name: 'Paha',
     description: 'Archivo de reseñas de películas, series, libros, juegos, manga y música.',
     lang: 'es-MX',
     start_url: '/',

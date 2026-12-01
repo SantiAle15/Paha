@@ -11,15 +11,15 @@ const maquina = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], vari
 const mano = Caveat({ subsets: ['latin'], weight: ['400', '600'], variable: '--font-mano' });
 
 export const metadata: Metadata = {
-  title: 'Archivo·Sag0',
+  title: 'Paha',
   description: 'Archivo de reseñas de películas, series, libros, juegos, manga y música.',
-  applicationName: 'Archivo·Sag0',
+  applicationName: 'Paha',
   icons: {
     icon: [{ url: '/icono.svg', type: 'image/svg+xml' }, { url: '/favicon-48.png', sizes: '48x48', type: 'image/png' }],
     apple: '/apple-touch-icon.png',
   },
   // iPhone: al agregarla a la pantalla de inicio abre a pantalla completa
-  appleWebApp: { capable: true, title: 'Archivo', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'Paha', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport: Viewport = {

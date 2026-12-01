@@ -117,3 +117,16 @@ label {
   }
 }
 html { -webkit-tap-highlight-color: transparent; }
+
+/* Pestañas de estantes: en la compu van en el encabezado; en el cel, en una barra pegada arriba que se desliza de lado */
+.pestanas { display: flex; flex-wrap: wrap; gap: 6px; }
+.pestanas-movil { display: none; }
+@media (max-width: 760px) {
+  .pestanas { display: none; }
+  .pestanas-movil {
+    display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 40;
+    padding: 8px 16px; margin-top: -8px;
+    background: rgba(30, 26, 22, 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+}

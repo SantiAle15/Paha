@@ -278,13 +278,11 @@ export default function Tele({ items, index, onChange, onOpen, onSeccion, activo
             <div
               ref={scroll.ref}
               onScroll={scroll.onScroll}
-              onTouchStart={scroll.onTouchStart}
-              onTouchEnd={scroll.onTouchEnd}
               onClick={cambiarModo}
               className="sin-barra"
               style={{
                 position: 'absolute', inset: 0, zIndex: 300, overflowX: 'auto', overflowY: 'hidden', display: 'flex',
-                scrollSnapType: 'x mandatory', touchAction: 'pan-x', overscrollBehavior: 'contain',
+                scrollSnapType: 'x mandatory', touchAction: 'pan-x pan-y', overscrollBehaviorX: 'contain',
               }}
             >
               {items.map((it) => <div key={it.id} style={{ flex: '0 0 100%', height: '100%', scrollSnapAlign: 'center' }} />)}

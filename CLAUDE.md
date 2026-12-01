@@ -1,4 +1,4 @@
-# Archivo·Sag0 — archivo personal de reseñas
+# Paha — archivo de reseñas (antes "Archivo·Sag0")
 
 App web en Next.js 16 (App Router, TypeScript) + Motion. Reseñas de películas, series, libros, juegos, manga y música.
 Habla con el usuario en español llano. El diseño base es `Paha.html` (en la raíz).
@@ -16,7 +16,7 @@ Habla con el usuario en español llano. El diseño base es `Paha.html` (en la ra
 - `app/page.tsx`: carga `data/resenas.json` (datos de ejemplo; todavía sin base de datos ni APIs, salvo iTunes para el tocadiscos).
 - `components/Estante.tsx`: página principal (paneles izquierdo/derecho, estante de lomos abajo, teclado ↑↓, formulario Agregar). `CON_APARATO` dice qué secciones ya tienen aparato.
 - `components/aparatos/`: un componente por aparato. Todos reciben `PropsAparato` (`tipos.ts`): `items`, `index`, `onChange`, `onOpen`, `onSeccion`, `activo`.
-- `lib/useCarrusel.ts`: lógica común de giro (spring + imán, flecha mantenida acelera, scroll-snap táctil, deslizar vertical cambia de sección, clics de sonido).
+- `lib/useCarrusel.ts`: lógica común de giro (spring + imán, flecha mantenida acelera, scroll-snap táctil, clics de sonido). En el cel deslizar en vertical mueve la página (`touchAction: 'pan-x pan-y'`); la sección se cambia con la barra de pestañas `.pestanas-movil`, pegada arriba.
 - `lib/items.ts` (preparar reseñas, ordenar estantes, colores), `lib/catalogo.ts` (tipos, consolas, estados), `lib/sonido.ts`, `lib/preview.ts` (iTunes).
 - Cada aparato es una escena de 600×480 que se escala al ancho disponible.
 
@@ -58,3 +58,9 @@ Pendientes menores: los marcadores de año del estante se enciman cuando los lom
 
 ## Cómo probar
 Se ha probado con `puppeteer-core` usando el Chrome instalado (`C:/Program Files/Google/Chrome/Application/chrome.exe`), instalado en una carpeta temporal, no en el proyecto. Las capturas recortadas (`clip`) en headless a veces cierran la pestaña; usar capturas completas.
+
+### Ajustes (1 dic 2026)
+- Nombre: **Paha** (encabezado, título, manifiesto).
+- Tocadiscos: con el disco puesto, tocar la funda la trae al frente para ver la portada; tocar el disco pausa/sigue. En el cel el audio va sin Web Audio (en iPhone lo silenciaba) y se desbloquea con un silencio dentro del toque (`SILENCIO`; su `ended` se ignora).
+- Fichero: portada más grande en el frente y también en el reverso; la ficha sacada se voltea al tocarla y solo se guarda al tocar afuera.
+- Proyector: sin cuenta regresiva.

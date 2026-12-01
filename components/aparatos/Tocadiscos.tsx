@@ -76,6 +76,13 @@ const en = (x: number, y: number, w: number, h: number): CSSProperties => ({
 
 type Fase = 'quieto' | 'sacando' | 'sonando' | 'pausado';
 
+/** WAV vacío para desbloquear el audio dentro del toque en celulares */
+const SILENCIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+
+/** Dónde queda la funda: guardada a un lado del plato o al frente para ver la portada */
+const FUNDA_LADO = { x: -170, y: 40, e: 0.78, r: -10 };
+const FUNDA_FRENTE = { x: 0, y: -46, e: 1.38, r: 0 };
+
 export default function Tocadiscos({ items, index, onChange, onOpen, onSeccion, onGolpe, activo = true }: PropsAparato) {
   const reducir = useReducedMotion() ?? false;
   const n = items.length;
@@ -116,8 +123,12 @@ export default function Tocadiscos({ items, index, onChange, onOpen, onSeccion, 
     a.crossOrigin = 'anonymous';
     a.preload = 'auto';
     a.volume = 0.85;
-    a.addEventListener('ended', () => terminar());
+    // El silencio de desbloqueo también 'termina': solo cuenta el final de la canción de verdad
+    a.addEventListener('ended', () => { if (!a.src.startsWith('data:')) terminar(); });
     audioRef.current = a;
+    // En el cel el audio va directo (sin Web Audio): en iPhone, pasar el audio por Web Audio lo silencia
+    // con el switch de silencio y a veces no arranca; las luces solo respiran.
+    if (window.matchMedia('(pointer: coarse)').matches) return a;
     try {
       const ctx = new AudioContext();
       const src = ctx.createMediaElementSource(a);
@@ -149,7 +160,15 @@ export default function Tocadiscos({ items, index, onChange, onOpen, onSeccion, 
     setPreview('buscando');
     const audio = prepararAudio();
     void ctxRef.current?.resume();
+    // Los celulares solo dejan sonar audio que se "desbloqueó" dentro del toque: se toca un silencio ahora
+    // y la canción entra en el mismo elemento cuando termine la animación
+    if (!audio.src || audio.src.startsWith('data:')) {
+      audio.src = SILENCIO;
+      audio.play().then(() => { if (audio.src.startsWith('data:')) audio.pause(); }).catch(() => undefined);
+    }
     const busqueda = buscarPreview(it.titulo, it.autor);
+    // En cuanto se sabe la canción, empieza a cargarla (así suena al bajar la aguja)
+    void busqueda.then((p) => { if (p && vivo(g) && audio.src !== p.url) { audio.src = p.url; audio.load(); } });
     fuera.set(index);
 
     if (reducir) {
@@ -162,10 +181,10 @@ export default function Tocadiscos({ items, index, onChange, onOpen, onSeccion, 
       await animate(asomo, 1, { duration: 0.5, ease: CURVA });
       if (!vivo(g)) return;
       // 2. el disco baja al plato; la funda se hace a un lado
-      animate(fundaX, -170, SPRING_FUNDA);
-      animate(fundaY, 40, SPRING_FUNDA);
-      animate(fundaEsc, 0.78, SPRING_FUNDA);
-      animate(fundaRot, -10, SPRING_FUNDA);
+      animate(fundaX, FUNDA_LADO.x, SPRING_FUNDA);
+      animate(fundaY, FUNDA_LADO.y, SPRING_FUNDA);
+      animate(fundaEsc, FUNDA_LADO.e, SPRING_FUNDA);
+      animate(fundaRot, FUNDA_LADO.r, SPRING_FUNDA);
       await animate(vinilo, 1, { duration: 0.6, ease: [0.2, 0.8, 0.3, 1] });
       if (!vivo(g)) return;
       asomo.jump(0);
@@ -223,9 +242,22 @@ export default function Tocadiscos({ items, index, onChange, onOpen, onSeccion, 
     void pausar();
   }
 
+  /** Con el disco girando, la funda va al frente para ver la portada (y regresa a un lado con otro toque) */
+  const [verPortada, setVerPortada] = useState(false);
+  function alternarPortada() {
+    const a = verPortada ? FUNDA_LADO : FUNDA_FRENTE;
+    setVerPortada(!verPortada);
+    const s = reducir ? { duration: 0 } : SPRING_FUNDA;
+    animate(fundaX, a.x, s);
+    animate(fundaY, a.y, s);
+    animate(fundaEsc, a.e, s);
+    animate(fundaRot, a.r, s);
+  }
+
   /** Guardar el disco y regresar la funda (al cambiar de álbum) */
   function guardar() {
     ++generacion.current;
+    setVerPortada(false);
     audioRef.current?.pause();
     velObjetivo.current = 0;
     setFase('quieto');
@@ -356,8 +388,9 @@ export default function Tocadiscos({ items, index, onChange, onOpen, onSeccion, 
   const estadoTexto =
     fase === 'quieto' ? `${tactil ? 'TOCA' : 'CLIC EN'} LA PORTADA PARA PONER EL DISCO`
     : fase === 'sacando' ? 'SACANDO EL DISCO…'
-    : fase === 'pausado' ? `EN PAUSA · ${tactil ? 'TOCA' : 'CLIC'} PARA SEGUIR`
-    : preview && preview !== 'buscando' ? `♪ ${preview.cancion.toUpperCase()} · VISTA PREVIA 30 S`
+    : fase === 'pausado' ? `EN PAUSA · ${tactil ? 'TOCA' : 'CLIC EN'} EL DISCO PARA SEGUIR`
+    : verPortada ? `${tactil ? 'TOCA' : 'CLIC EN'} LA PORTADA PARA GUARDARLA · EL DISCO PARA PAUSAR`
+    : preview && preview !== 'buscando' ? `♪ ${preview.cancion.toUpperCase()} · ${tactil ? 'TOCA' : 'CLIC EN'} LA PORTADA PARA VERLA`
     : preview === 'buscando' ? 'BUSCANDO LA VISTA PREVIA…'
     : 'SIN VISTA PREVIA DISPONIBLE';
 
@@ -481,7 +514,7 @@ export default function Tocadiscos({ items, index, onChange, onOpen, onSeccion, 
               atenuar={atenuar}
               funda={{ x: fundaX, y: fundaY, r: fundaRot, e: fundaEsc }}
               activa={i === index}
-              onClick={() => (i === index ? alternar() : irA(i))}
+              onClick={() => (i !== index ? irA(i) : fase === 'sonando' || fase === 'pausado' ? alternarPortada() : alternar())}
               fase={fase}
             />
           ))}
@@ -496,18 +529,34 @@ export default function Tocadiscos({ items, index, onChange, onOpen, onSeccion, 
             <Brazo brazo={brazo} aguja={aguja} />
           </Plano>
 
+          {/* ---------- Tocar el disco: pausa / sigue (la funda queda para ver la portada) ---------- */}
+          {(fase === 'sonando' || fase === 'pausado') && (
+            <Plano z={130}>
+              <button
+                type="button"
+                onClick={alternar}
+                aria-label={fase === 'sonando' ? `Pausar ${actual.titulo}` : `Seguir escuchando ${actual.titulo}`}
+                style={{ all: 'unset', ...en(PX, PY, PR * 2, PR * 2), borderRadius: '50%', cursor: 'pointer', pointerEvents: 'auto' }}
+              />
+            </Plano>
+          )}
+
           {/* ---------- Capa táctil: scroll nativo con snap ---------- */}
           {tactil && (
             <div
               ref={scroll.ref}
               onScroll={scroll.onScroll}
-              onTouchStart={scroll.onTouchStart}
-              onTouchEnd={scroll.onTouchEnd}
-              onClick={alternar}
+              onClick={(e) => {
+                // La capa táctil tapa todo: si el toque cae sobre la funda con el disco puesto, se ve la portada
+                const sobreFunda = (fase === 'sonando' || fase === 'pausado')
+                  && document.elementsFromPoint(e.clientX, e.clientY).some((el) => (el as HTMLElement).dataset?.fundaFuera === '1');
+                if (sobreFunda) alternarPortada();
+                else alternar();
+              }}
               className="sin-barra"
               style={{
                 position: 'absolute', inset: 0, zIndex: 300, overflowX: 'auto', overflowY: 'hidden', display: 'flex',
-                scrollSnapType: 'x mandatory', touchAction: 'pan-x', overscrollBehavior: 'contain',
+                scrollSnapType: 'x mandatory', touchAction: 'pan-x pan-y', overscrollBehaviorX: 'contain',
               }}
             >
               {items.map((it) => (
@@ -593,8 +642,7 @@ function Funda({ item, i, n, paso, loop, pos, fuera, asomo, vinilo, atenuar, fun
   const tinta = item.tinta;
   const etiqueta = !activa ? `Girar a ${item.titulo}`
     : fase === 'quieto' ? `Poner el disco ${item.titulo}`
-    : fase === 'sonando' ? `Pausar ${item.titulo}`
-    : fase === 'pausado' ? `Seguir escuchando ${item.titulo}`
+    : fase === 'sonando' || fase === 'pausado' ? `Ver la portada de ${item.titulo}`
     : item.titulo;
 
   return (
@@ -602,6 +650,7 @@ function Funda({ item, i, n, paso, loop, pos, fuera, asomo, vinilo, atenuar, fun
       type="button"
       onClick={onClick}
       aria-label={etiqueta}
+      data-funda-fuera={activa && (fase === 'sonando' || fase === 'pausado') ? '1' : undefined}
       tabIndex={activa ? 0 : -1}
       style={{
         all: 'unset', cursor: 'pointer', position: 'absolute', left: 0, top: 0, width: LADO, height: LADO,

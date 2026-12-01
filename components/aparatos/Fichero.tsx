@@ -80,6 +80,30 @@ export default function Fichero({ items, index, onChange, onOpen, onSeccion, act
 
   const alternar = () => (fuera ? void guardar() : void sacar());
 
+  /** Con la ficha afuera: tocarla la voltea (frente con la portada / reverso con mi opinión) */
+  function voltear() {
+    const atras = !volteada;
+    setVolteada(atras);
+    if (reducir) volteo.jump(atras ? 180 : 0);
+    else animate(volteo, atras ? 180 : 0, SPRING_VOLTEO);
+  }
+  const voltearRef = useRef(voltear);
+  voltearRef.current = voltear;
+  const guardarRef = useRef(guardar);
+  guardarRef.current = guardar;
+
+  // La ficha se queda afuera hasta que se toque fuera de ella (en cualquier parte de la página)
+  useEffect(() => {
+    if (!fuera) return;
+    const fuera_ = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      if (t?.closest?.('[data-ficha-fuera],[data-capa-tactil]')) return;
+      void guardarRef.current();
+    };
+    document.addEventListener('click', fuera_);
+    return () => document.removeEventListener('click', fuera_);
+  }, [fuera]);
+
   // Al girar a otra ficha, la que estaba fuera se guarda de inmediato
   const indicePrevio = useRef(index);
   const fueraRef = useRef(fuera);
@@ -116,7 +140,7 @@ export default function Fichero({ items, index, onChange, onOpen, onSeccion, act
   const frenteOp = useTransform(() => (reducir ? (volteada ? 0 : 1) : 1));
 
   const estado = fuera
-    ? `${tactil ? 'TOCA' : 'CLIC'} PARA REGRESAR LA FICHA`
+    ? `${tactil ? 'TOCA' : 'CLIC EN'} LA FICHA PARA VOLTEARLA · AFUERA PARA GUARDARLA`
     : `${tactil ? 'TOCA' : 'CLIC EN'} LA FICHA PARA SACARLA Y VOLTEARLA`;
 
   return (
@@ -159,7 +183,7 @@ export default function Fichero({ items, index, onChange, onOpen, onSeccion, act
                   reducir={reducir}
                   oculta={fuera && i === index}
                   activa={i === index}
-                  onClick={() => (i === index ? alternar() : irA(i))}
+                  onClick={() => { if (!fuera) { if (i === index) alternar(); else irA(i); } }}
                 />
               ))}
               {/* Eje */}
@@ -182,8 +206,9 @@ export default function Fichero({ items, index, onChange, onOpen, onSeccion, act
             <div style={{ position: 'absolute', inset: 0, perspective: 1000, perspectiveOrigin: `${W / 2}px 160px`, zIndex: 20 }}>
               <motion.button
                 type="button"
-                onClick={alternar}
-                aria-label={`Regresar la ficha de ${actual.titulo}`}
+                data-ficha-fuera="1"
+                onClick={voltear}
+                aria-label={`Voltear la ficha de ${actual.titulo}`}
                 style={{
                   all: 'unset', cursor: 'pointer', position: 'absolute', left: W / 2 - FW / 2, top: EJE_Y - FH, width: FW, height: FH,
                   transformStyle: 'preserve-3d', transformOrigin: '50% 60%', rotateX: rotX, rotateY: rotY, scale: esc, y: subir,
@@ -205,13 +230,18 @@ export default function Fichero({ items, index, onChange, onOpen, onSeccion, act
             <div
               ref={scroll.ref}
               onScroll={scroll.onScroll}
-              onTouchStart={scroll.onTouchStart}
-              onTouchEnd={scroll.onTouchEnd}
-              onClick={alternar}
+              data-capa-tactil="1"
+              onClick={(e) => {
+                if (!fuera) { alternar(); return; }
+                // La capa táctil tapa todo: si el toque cae sobre la ficha, se voltea; si no, se guarda
+                const sobreFicha = document.elementsFromPoint(e.clientX, e.clientY).some((el) => (el as HTMLElement).dataset?.fichaFuera === '1');
+                if (sobreFicha) voltear();
+                else void guardar();
+              }}
               className="sin-barra"
               style={{
                 position: 'absolute', inset: 0, zIndex: 300, overflowX: 'auto', overflowY: 'hidden', display: 'flex',
-                scrollSnapType: 'x mandatory', touchAction: 'pan-x', overscrollBehavior: 'contain',
+                scrollSnapType: 'x mandatory', touchAction: 'pan-x pan-y', overscrollBehaviorX: 'contain',
               }}
             >
               {items.map((it) => <div key={it.id} style={{ flex: '0 0 100%', height: '100%', scrollSnapAlign: 'center' }} />)}
@@ -310,24 +340,24 @@ function FichaFrente({ item }: { item: Item }) {
 
       <span style={{ position: 'absolute', left: 6, top: 20, fontSize: 8, color: '#6a5a40', writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{signatura}</span>
 
-      <div style={{ position: 'absolute', left: 38, right: 92, top: 20, display: 'flex', flexDirection: 'column', gap: 1, fontSize: 10.5, lineHeight: '18px' }}>
+      <div style={{ position: 'absolute', left: 38, right: 112, top: 20, display: 'flex', flexDirection: 'column', gap: 1, fontSize: 10.5, lineHeight: '18px' }}>
         <span><b>TÍTULO:</b> {item.titulo}</span>
         <span><b>AUTOR:</b> {item.autor || '—'}</span>
         <span><b>AÑO:</b> {item.anio ?? '—'}</span>
       </div>
 
       {/* Portada pegada como foto, un poco torcida, con un clip */}
-      <div style={{ position: 'absolute', right: 14, top: 18, width: 62, height: 86, transform: 'rotate(4deg)', background: '#fffaf0', padding: 4, boxSizing: 'border-box', boxShadow: '0 2px 4px rgba(0,0,0,0.3)' }}>
+      <div style={{ position: 'absolute', right: 12, top: 16, width: 88, height: 124, transform: 'rotate(4deg)', background: '#fffaf0', padding: 4, boxSizing: 'border-box', boxShadow: '0 2px 4px rgba(0,0,0,0.3)' }}>
         <div style={{ position: 'relative', width: '100%', height: '100%', background: `linear-gradient(160deg, ${matiz(item.color, 0.2)}, ${item.color})`, color: item.tinta, fontFamily: 'var(--f-titulo)', fontWeight: 700, fontSize: 8, lineHeight: 1, padding: 4, boxSizing: 'border-box', textTransform: 'uppercase', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
           {item.portada ? <Arte item={item} /> : item.titulo}
         </div>
-        <svg width="16" height="34" viewBox="0 0 16 34" style={{ position: 'absolute', left: 10, top: -10 }} aria-hidden>
+        <svg width="16" height="34" viewBox="0 0 16 34" style={{ position: 'absolute', left: 14, top: -10 }} aria-hidden>
           <path d="M5 30 V6 a4 4 0 0 1 8 0 V26 a2.5 2.5 0 0 1 -5 0 V9" fill="none" stroke="#9aa0a6" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       </div>
 
       {/* Tabla de préstamo */}
-      <div style={{ position: 'absolute', left: 38, right: 92, top: 82, fontSize: 9 }}>
+      <div style={{ position: 'absolute', left: 38, right: 112, top: 82, fontSize: 9 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', borderTop: '1px solid #5c4a30', borderBottom: '1px solid #5c4a30', fontWeight: 700 }}>
           <span>FECHA</span><span>ESTADO</span><span>CAP.</span>
         </div>
@@ -353,9 +383,18 @@ function FichaReverso({ item }: { item: Item }) {
   return (
     <div style={papel}>
       <div style={{ position: 'absolute', left: 20, top: 10, fontSize: 9, fontWeight: 700, letterSpacing: 1, color: '#6a5a40' }}>MI OPINIÓN</div>
-      <p style={{ position: 'absolute', left: 20, right: 20, top: 22, margin: 0, fontFamily: 'var(--f-mano)', fontSize: 19, lineHeight: '18px', color: TINTA_AZUL }}>
+      <p style={{ position: 'absolute', left: 20, right: item.portada ? 124 : 20, top: 22, margin: 0, fontFamily: 'var(--f-mano)', fontSize: 19, lineHeight: '18px', color: TINTA_AZUL }}>
         {item.opinion || 'Todavía no escribo nada.'}
       </p>
+      {/* La portada también de este lado, grande, sujeta con cinta */}
+      {item.portada && (
+        <div style={{ position: 'absolute', right: 16, top: 12, width: 96, height: 136, transform: 'rotate(-3deg)', background: '#fffaf0', padding: 4, boxSizing: 'border-box', boxShadow: '0 3px 6px rgba(0,0,0,0.3)' }}>
+          <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: item.color }}>
+            <Arte item={item} />
+          </div>
+          <div style={{ position: 'absolute', left: '50%', top: -7, width: 40, height: 14, transform: 'translateX(-50%) rotate(2deg)', background: 'rgba(235,225,190,0.75)', boxShadow: '0 1px 1px rgba(0,0,0,0.12)' }} />
+        </div>
+      )}
       <span aria-label={`${item.estrellas} de 5 estrellas`} style={{ position: 'absolute', left: 20, bottom: 12, color: TINTA_AZUL, fontSize: 15, letterSpacing: 2 }}>
         {'★'.repeat(item.estrellas) + '☆'.repeat(5 - item.estrellas)}
       </span>

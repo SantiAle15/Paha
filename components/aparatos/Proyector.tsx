@@ -309,13 +309,11 @@ export default function Proyector({ items, index, onChange, onOpen, onSeccion, a
             <div
               ref={scroll.ref}
               onScroll={scroll.onScroll}
-              onTouchStart={scroll.onTouchStart}
-              onTouchEnd={scroll.onTouchEnd}
               onClick={abrirSala}
               className="sin-barra"
               style={{
                 position: 'absolute', inset: 0, zIndex: 300, overflowX: 'auto', overflowY: 'hidden', display: 'flex',
-                scrollSnapType: 'x mandatory', touchAction: 'pan-x', overscrollBehavior: 'contain',
+                scrollSnapType: 'x mandatory', touchAction: 'pan-x pan-y', overscrollBehaviorX: 'contain',
               }}
             >
               {items.map((it) => <div key={it.id} style={{ flex: '0 0 100%', height: '100%', scrollSnapAlign: 'center' }} />)}
@@ -444,18 +442,11 @@ function Grano({ activo, opacidad }: { activo: boolean; opacidad: number }) {
   );
 }
 
-// ---------- La sala: se apaga todo, cuenta regresiva y proyección grande ----------
+// ---------- La sala: se apaga todo y la proyección sale en grande ----------
 
 function Sala({ item, reducir, onCerrar }: { item: Item; reducir: boolean; onCerrar: () => void }) {
-  const [cuenta, setCuenta] = useState(reducir ? 0 : 3);
   const cerrar = useRef<HTMLButtonElement>(null);
   const brillo = useMotionValue(1);
-
-  useEffect(() => {
-    if (cuenta === 0) return;
-    const t = setTimeout(() => setCuenta((v) => v - 1), 820);
-    return () => clearTimeout(t);
-  }, [cuenta]);
 
   useEffect(() => {
     cerrar.current?.focus();
@@ -471,10 +462,10 @@ function Sala({ item, reducir, onCerrar }: { item: Item; reducir: boolean; onCer
 
   // Parpadeo leve de la proyección
   useEffect(() => {
-    if (reducir || cuenta > 0) return;
+    if (reducir) return;
     const id = setInterval(() => brillo.set(0.93 + Math.random() * 0.07), 60);
     return () => clearInterval(id);
-  }, [reducir, cuenta, brillo]);
+  }, [reducir, brillo]);
 
   const datos: Array<[string, string]> = [
     ['ESTADO', item.estado],
@@ -510,20 +501,7 @@ function Sala({ item, reducir, onCerrar }: { item: Item; reducir: boolean; onCer
       <div aria-hidden style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse at 50% 45%, ${item.color}30, transparent 65%)`, pointerEvents: 'none' }} />
 
       <AnimatePresence mode="wait">
-        {cuenta > 0 ? (
-          <motion.div
-            key="cuenta"
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.25 }}
-            aria-live="assertive"
-            style={{ position: 'relative', width: 'min(300px, 70vw)', aspectRatio: '1', borderRadius: 18, overflow: 'hidden', background: '#a39d8f' }}
-          >
-            <Cuenta numero={cuenta} />
-            <Grano activo opacidad={0.35} />
-          </motion.div>
-        ) : (
+        {(
           <motion.div
             key="peli"
             onClick={(e) => e.stopPropagation()}
@@ -585,31 +563,3 @@ function Sala({ item, reducir, onCerrar }: { item: Item; reducir: boolean; onCer
   );
 }
 
-/** Cuenta regresiva de cine viejo: número dentro de un círculo con una manecilla que barre */
-function Cuenta({ numero }: { numero: number }) {
-  const barrido = useMotionValue(0);
-  useEffect(() => {
-    barrido.jump(0);
-    const c = animate(barrido, 360, { duration: 0.82, ease: 'linear' });
-    return () => c.stop();
-  }, [numero, barrido]);
-  const fondo = useTransform(
-    () => `conic-gradient(from 0deg, rgba(40,36,30,0.55) 0deg ${barrido.get()}deg, transparent ${barrido.get()}deg 360deg)`,
-  );
-  const manecilla = useTransform(() => barrido.get());
-
-  return (
-    <div style={{ position: 'absolute', inset: 0 }}>
-      <motion.div style={{ position: 'absolute', inset: 0, background: fondo }} />
-      {/* Cruz y círculos */}
-      <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 2, marginLeft: -1, background: '#2a2620' }} />
-      <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 2, marginTop: -1, background: '#2a2620' }} />
-      <div style={{ position: 'absolute', inset: '10%', borderRadius: '50%', border: '3px solid #f4efe4' }} />
-      <div style={{ position: 'absolute', inset: '18%', borderRadius: '50%', border: '2px solid #f4efe4' }} />
-      <motion.div style={{ position: 'absolute', left: '50%', top: 0, width: 3, height: '50%', marginLeft: -1.5, background: '#1d1a16', transformOrigin: '50% 100%', rotate: manecilla }} />
-      <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--f-titulo)', fontWeight: 700, fontSize: 'min(150px, 34vw)', color: '#1d1a16' }}>
-        {numero}
-      </span>
-    </div>
-  );
-}
