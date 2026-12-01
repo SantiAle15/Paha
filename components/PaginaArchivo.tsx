@@ -6,7 +6,7 @@ import { USUARIO_PORTADA, hayBaseDeDatos, leerPerfil, leerResenas } from '@/lib/
 import type { Resena, Tipo } from '@/lib/tipos';
 
 /** Archivo de una persona. Sin base de datos (o si falla) muestra data/resenas.json en la portada. */
-export default async function PaginaArchivo({ usuario, seccion }: { usuario: string; seccion?: string }) {
+export default async function PaginaArchivo({ usuario, seccion, r }: { usuario: string; seccion?: string; r?: string }) {
   const inicial = ORDEN.includes(seccion as Tipo) ? (seccion as 'all' | Tipo) : 'manga';
   const esPortada = usuario.toLowerCase() === USUARIO_PORTADA.toLowerCase();
 
@@ -21,5 +21,5 @@ export default async function PaginaArchivo({ usuario, seccion }: { usuario: str
     notFound();
   }
   const resenas = (await leerResenas(perfil.id)) ?? (esPortada ? (respaldo as Resena[]) : []);
-  return <Estante key={`${perfil.id}-${inicial}`} resenas={resenas} estanteInicial={inicial} perfil={perfil} />;
+  return <Estante key={`${perfil.id}-${inicial}-${r ?? ''}`} resenas={resenas} estanteInicial={inicial} perfil={perfil} resenaInicial={r} />;
 }

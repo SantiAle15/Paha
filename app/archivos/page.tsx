@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { listarArchivos } from '@/lib/supabase';
+import Novedades from '@/components/Novedades';
 
 export const metadata: Metadata = { title: 'Archivos · Paha' };
 
@@ -20,6 +21,8 @@ export default async function Archivos() {
         </a>
       </div>
 
+      <Novedades />
+      <h2 style={{ margin: '0 0 14px', fontFamily: 'var(--f-titulo)', fontWeight: 700, fontSize: 20, letterSpacing: 1 }}>TODOS LOS ARCHIVOS</h2>
       {archivos.length === 0 ? (
         <p style={{ fontFamily: 'var(--f-texto)', color: '#A99A86' }}>Todavía no hay archivos.</p>
       ) : (
@@ -39,7 +42,9 @@ export default async function Archivos() {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
                   <span style={{ fontFamily: 'var(--f-titulo)', fontWeight: 700, fontSize: 22, color: '#F3EADB' }}>@{a.usuario}</span>
-                  <span style={{ fontFamily: 'var(--f-mono)', fontSize: 11, color: '#A99A86' }}>{a.total} {a.total === 1 ? 'RESEÑA' : 'RESEÑAS'}</span>
+                  <span style={{ fontFamily: 'var(--f-mono)', fontSize: 11, color: '#A99A86', textAlign: 'right' }}>
+                    {a.total} {a.total === 1 ? 'RESEÑA' : 'RESEÑAS'} · {a.seguidores} {a.seguidores === 1 ? 'SEGUIDOR' : 'SEGUIDORES'}
+                  </span>
                 </div>
               </a>
             </li>

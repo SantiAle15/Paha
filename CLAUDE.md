@@ -50,7 +50,7 @@ Los seis aparatos están hechos. Siguiente paso sugerido: revisar todo en un cel
 ### Siguiente: red social (decidido con el usuario, 30 nov 2026)
 - HECHO (parte 1): cuentas, `/@usuario`, `/archivos`, portada = @Sag0.
 - HECHO (parte 2): reseñas privadas, editar y borrar.
-- Parte 3: seguir, me gusta y comentarios.
+- HECHO (parte 3): seguir, me gusta y comentarios (`supabase/04-social.sql`: tablas `seguidores`, `me_gusta`, `comentarios`; todo pide perfil y respeta privadas vía `puedo_ver_resena`). `lib/social.ts` (`useSocial`, `useSeguir`, comentarios, `novedadesDeQuienesSigo`), `components/Comentarios.tsx`, `components/Novedades.tsx` ("De quienes sigues" en /archivos). Enlace directo a una reseña: `/@usuario?r=<id>`. Comentarios: los borra quien los escribió, el dueño de la reseña o un moderador; 1–500 letras.
 - Antes de abrirlo a más gente: correo propio (p. ej. Resend) porque el de Supabase manda ~2 correos/hora, y que Sag0 pueda borrar reseñas/fotos de cualquiera (moderación).
 - `data/resenas.respaldo.json`: copia de los datos antes de llenar portadas automáticamente.
 

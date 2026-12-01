@@ -149,6 +149,7 @@ export async function leerResenas(userId: string): Promise<Resena[] | null> {
 
 export interface Archivo extends Perfil {
   total: number;
+  seguidores: number;
   /** Portadas de sus reseñas más recientes, para la tarjeta */
   portadas: string[];
 }
@@ -158,15 +159,17 @@ export async function listarArchivos(): Promise<Archivo[]> {
   if (!hayBaseDeDatos) return [];
   try {
     const sb = delServidor();
-    const [{ data: perfiles, error: e1 }, { data: filas, error: e2 }] = await Promise.all([
+    const [{ data: perfiles, error: e1 }, { data: filas, error: e2 }, { data: seg }] = await Promise.all([
       sb.from('perfiles').select('id, usuario, nombre').order('creado'),
       sb.from('resenas').select('user_id, portada, creado').order('creado', { ascending: false }),
+      sb.from('seguidores').select('seguido'),
     ]);
+    const seguidos = (seg ?? []) as { seguido: string }[];
     if (e1) throw e1;
     if (e2) throw e2;
     return (perfiles as Perfil[]).map((p) => {
       const suyas = (filas as { user_id: string; portada: string | null }[]).filter((f) => f.user_id === p.id);
-      return { ...p, total: suyas.length, portadas: suyas.map((f) => f.portada).filter((x): x is string => Boolean(x)).slice(0, 5) };
+      return { ...p, total: suyas.length, seguidores: seguidos.filter((x) => x.seguido === p.id).length, portadas: suyas.map((f) => f.portada).filter((x): x is string => Boolean(x)).slice(0, 5) };
     });
   } catch (e) {
     console.error('[supabase] no se pudieron listar los archivos', e);

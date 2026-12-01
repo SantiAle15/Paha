@@ -17,6 +17,8 @@ import Vitrina from './aparatos/Vitrina';
 import { Arte } from './aparatos/Arte';
 import FormularioAgregar, { type FormularioDatos } from './FormularioAgregar';
 import Entrar from './Entrar';
+import Comentarios from './Comentarios';
+import { useSeguir, useSocial } from '@/lib/social';
 import { hayBaseDeDatos, type Perfil } from '@/lib/supabase';
 import { actualizarResena, borrarResena, guardarResena, leerMisPrivadas, useSesion } from '@/lib/sesion';
 
@@ -36,9 +38,11 @@ interface Props {
   estanteInicial?: 'all' | Tipo;
   /** De quién es este archivo (null sin base de datos) */
   perfil?: Perfil | null;
+  /** Abrir directo en esta reseña (enlace ?r=id) */
+  resenaInicial?: string;
 }
 
-export default function Estante({ resenas, estanteInicial = 'all', perfil = null }: Props) {
+export default function Estante({ resenas, estanteInicial = 'all', perfil = null, resenaInicial }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -55,6 +59,9 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
   const [aviso, setAviso] = useState<string | null>(null);
   // Sin base de datos se puede agregar (vive en memoria); con base, solo quien es dueño de este archivo
   const esMio = Boolean(perfil && sesion.perfil && sesion.perfil.id === perfil.id);
+  const miId = sesion.perfil?.id ?? null;
+  /** Reseña con la ventana de comentarios abierta */
+  const [comentando, setComentando] = useState<string | null>(null);
   const puedeEditar = !hayBaseDeDatos || esMio;
 
   // El servidor solo manda las públicas: si el archivo es mío, traigo también mis privadas
@@ -71,9 +78,11 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
   // phase 0 = portada guardada (girada y abajo); 1 = portada fuera, al centro
   const [phase, setPhase] = useState(1);
   const [nav, setNav] = useState(() => {
-    const shelf = Math.max(0, ORDEN.indexOf(estanteInicial));
+    const pedida = resenaInicial ? resenas.find((r) => r.id === resenaInicial) : undefined;
+    // Un enlace a una reseña abre en su sección
+    const shelf = Math.max(0, ORDEN.indexOf(pedida ? pedida.tipo : estanteInicial));
     const lista = agruparEstantes(prepararItems(resenas, {}))[shelf];
-    const sel = lista[lista.length - 1]?.id ?? resenas[0]?.id ?? '';
+    const sel = pedida?.id ?? lista[lista.length - 1]?.id ?? resenas[0]?.id ?? '';
     return { shelf, sel, last: { [shelf]: sel } as Record<number, string> };
   });
 
@@ -82,6 +91,8 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
   const flash = useMotionValue(0);
 
   const items = prepararItems(todas, consolas);
+  const social = useSocial(hayBaseDeDatos ? todas.map((x) => x.id) : [], miId);
+  const seguir = useSeguir(hayBaseDeDatos ? perfil?.id ?? null : null, miId);
   const estantes = agruparEstantes(items);
   const seccion = ORDEN[nav.shelf];
   const tieneAparato = CON_APARATO.includes(seccion);
@@ -385,10 +396,32 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
 
       {/* ---------- Encabezado ---------- */}
       <header className="encabezado" style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <a href={perfil ? `/@${perfil.usuario}` : '/'} style={{ display: 'flex', alignItems: 'baseline', gap: 10, textDecoration: 'none', color: '#F3EADB' }}>
-          <span style={{ fontFamily: T_TITULO, fontWeight: 700, fontSize: 24, letterSpacing: 2 }}>PAHA</span>
-          {perfil && <span style={{ fontFamily: T_MONO, fontSize: 12, color: '#CFC3B0' }}>@{perfil.usuario}</span>}
-        </a>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 12px' }}>
+          <a href={perfil ? `/@${perfil.usuario}` : '/'} style={{ display: 'flex', alignItems: 'baseline', gap: 10, textDecoration: 'none', color: '#F3EADB' }}>
+            <span style={{ fontFamily: T_TITULO, fontWeight: 700, fontSize: 24, letterSpacing: 2 }}>PAHA</span>
+            {perfil && <span style={{ fontFamily: T_MONO, fontSize: 12, color: '#CFC3B0' }}>@{perfil.usuario}</span>}
+          </a>
+          {hayBaseDeDatos && perfil && (
+            <span style={{ fontFamily: T_MONO, fontSize: 11, color: '#A99A86' }} title={`Sigue a ${seguir.siguiendo}`}>
+              {seguir.seguidores} {seguir.seguidores === 1 ? 'SEGUIDOR' : 'SEGUIDORES'}
+            </span>
+          )}
+          {hayBaseDeDatos && perfil && !esMio && (
+            <button
+              type="button"
+              onClick={() => (sesion.perfil ? void seguir.alternar() : setEntrando(true))}
+              aria-pressed={seguir.loSigo}
+              style={{
+                height: 30, padding: '0 12px', borderRadius: 999, fontFamily: T_MONO, fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                ...(seguir.loSigo
+                  ? { background: 'transparent', color: '#F3EADB', border: '1px solid rgba(255,255,255,0.3)' }
+                  : { background: '#F2B84B', color: '#1A1410', border: '1px solid #F2B84B' }),
+              }}
+            >
+              {seguir.loSigo ? 'SIGUIENDO' : '+ SEGUIR'}
+            </button>
+          )}
+        </div>
         {pestanas('pestanas')}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span style={{ fontSize: 12, letterSpacing: 1 }}>{items.length} RESEÑAS</span>
@@ -455,6 +488,28 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
           </div>
           <span style={{ ...etiqueta, marginTop: 4 }}>MI OPINIÓN</span>
           <p style={{ margin: 0, fontFamily: T_TEXTO, fontSize: 14, lineHeight: 1.6 }}>{cur.opinion || 'Sin opinión todavía.'}</p>
+          {hayBaseDeDatos && perfil && (
+            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+              <button
+                type="button"
+                onClick={() => (sesion.perfil ? void social.alternarGusta(cur.id) : setEntrando(true))}
+                aria-pressed={social.mios.has(cur.id)}
+                aria-label={`${social.mios.has(cur.id) ? 'Quitar me gusta' : 'Me gusta'} · ${social.gustas[cur.id] ?? 0}`}
+                style={{ ...botonChico, ...(social.mios.has(cur.id) ? { background: 'rgba(226,70,58,0.22)', borderColor: '#E2463A' } : {}) }}
+              >
+                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M8 14 C3 10.5 1 8 1 5.4 A3.4 3.4 0 0 1 8 3.6 A3.4 3.4 0 0 1 15 5.4 C15 8 13 10.5 8 14 Z" fill={social.mios.has(cur.id) ? '#E2463A' : 'none'} stroke={social.mios.has(cur.id) ? '#E2463A' : '#F3EADB'} strokeWidth="1.4" strokeLinejoin="round" />
+                </svg>
+                {social.gustas[cur.id] ?? 0}
+              </button>
+              <button type="button" onClick={() => setComentando(cur.id)} aria-label={`Comentarios · ${social.comentarios[cur.id] ?? 0}`} style={botonChico}>
+                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M2 3.5 A1.5 1.5 0 0 1 3.5 2 H12.5 A1.5 1.5 0 0 1 14 3.5 V10 A1.5 1.5 0 0 1 12.5 11.5 H6 L3 14 V11.5 H3.5 A1.5 1.5 0 0 1 2 10 Z" fill="none" stroke="#F3EADB" strokeWidth="1.4" strokeLinejoin="round" />
+                </svg>
+                {social.comentarios[cur.id] ?? 0}
+              </button>
+            </div>
+          )}
           {puedeEditar && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
               {confirmarBorrar === cur.id ? (
@@ -662,6 +717,16 @@ export default function Estante({ resenas, estanteInicial = 'all', perfil = null
 
       {agregando && <FormularioAgregar key={editando?.id ?? 'nueva'} tipoInicial={tipoFormulario} inicial={editando ?? undefined} onCerrar={cerrarFormulario} onGuardar={guardar} />}
       {entrando && <Entrar sesion={sesion} onCerrar={() => { setEntrando(false); enfocar(); }} />}
+      {comentando && items.find((x) => x.id === comentando) && (
+        <Comentarios
+          resena={items.find((x) => x.id === comentando)!}
+          sesion={sesion}
+          esMio={esMio}
+          onCerrar={() => { setComentando(null); enfocar(); }}
+          onCambio={(d) => social.sumarComentarios(comentando, d)}
+          onEntrar={() => { setComentando(null); setEntrando(true); }}
+        />
+      )}
       {aviso && (
         <div
           role="status"
